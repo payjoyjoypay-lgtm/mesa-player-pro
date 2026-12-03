@@ -94,7 +94,14 @@ $('#bypass').onclick=()=>{enabled=!enabled;$('#bypass').classList.toggle('active
 const audio=$('#audio');function fmt(t){if(!isFinite(t))return'0:00';return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 function load(i){if(!files.length)return;index=(i+files.length)%files.length;audio.src=URL.createObjectURL(files[index]);$('#trackTitle').textContent=files[index].name.replace(/\.[^.]+$/,'');$('#trackArtist').textContent='Arquivo local • faixa '+(index+1)+' de '+files.length;audio.load();setupAudio();audio.play().then(()=>$('#play').textContent='Ⅱ').catch(()=>$('#play').textContent='▶');renderList()}
 function renderList(){$('#playlist').innerHTML=files.map((f,i)=>`<div style="padding:5px 0;${i===index?'color:#9bcaff':''}">${i===index?'▶':'♫'} ${f.name.replace(/[&<>"]/g,'')}</div>`).join('')}
-$('#files').onchange=e=>{files=Array.from(e.target.files||[]);if(files.length)load(0)};
+$('#files').onchange=e=>{const novas=Array.from(e.target.files||[]);
+if(!novas.length)return;
+const inicio=files.length;
+files.push(...novas);
+if(inicio===0)load(0);
+else renderList();
+e.target.value='';
+};
 $('#play').onclick=()=>{if(!files.length){$('#files').click();return}setupAudio();if(audio.paused)audio.play();else audio.pause()};
 audio.onplay=()=>$('#play').textContent='Ⅱ';audio.onpause=()=>$('#play').textContent='▶';audio.onended=()=>load(index+1);
 $('#prev').onclick=()=>load(index-1);$('#next').onclick=()=>load(index+1);
