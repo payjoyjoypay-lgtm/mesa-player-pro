@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
+<title>Mesa Player Pro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#080e14;--panel:#18222e;--panel2:#202d3b;--line:#344454;--blue:#9bcaff;--text:#e8f0f8;--muted:#98a8b8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#0c3035 0,#080e14 48%);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:18px 12px 30px}
+.app{max-width:760px;margin:0 auto;background:linear-gradient(145deg,#19232e,#121a23);border:1px solid #394654;border-radius:22px;overflow:hidden;box-shadow:0 18px 55px #0009}
+header{padding:18px 18px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kicker{font-size:10px;letter-spacing:1.5px;color:var(--muted);font-weight:800}.kicker span{color:var(--blue);margin-left:12px}
+h1{font-size:25px;margin:3px 0 0;letter-spacing:-.6px}.iconbtn{background:#263443;border:1px solid #435364;color:#e7f1fc;border-radius:13px;width:48px;height:48px;font-size:21px}
+main{padding:14px;display:grid;gap:13px}.notice{background:#243449;border:1px solid #4b6077;border-radius:14px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#c7d6e6}
+button,.filelabel{cursor:pointer;border:1px solid #45586c;background:#263545;color:#e9f3ff;border-radius:11px;padding:11px 13px;font-weight:700}
+button:active,.filelabel:active{transform:scale(.98)}button.primary{background:#9bcaff;color:#102033;border-color:#9bcaff}
+button.active{background:#285675;border-color:#5ca6dc}
+input[type=file]{display:none}.filelabel{display:inline-block}
+.signal{background:#0c141d;border:1px solid #354452;border-radius:14px;padding:11px 12px 8px;min-height:112px}
+.signalhead{display:flex;justify-content:space-between;color:#aab9c8;font-size:10px;font-weight:800;letter-spacing:1px}
+canvas{width:100%;height:65px;display:block}.freq{display:flex;justify-content:space-between;color:#8797a7;font-size:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.small{font-size:11px;color:var(--muted)}.blue{color:var(--blue)}
+.mixer{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:11px}
+.bands{background:#101820;border:1px solid #354452;border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.band{min-width:0;text-align:center;padding:7px 2px;border-right:1px solid #202c37}.band:nth-child(2n){border-right:0}
+.band strong{display:block;font-size:13px}.band small{color:var(--muted);display:block;margin:2px 0 7px}
+.dial{width:66px;height:66px;border-radius:50%;margin:0 auto 7px;border:2px solid #77818b;background:radial-gradient(circle at 35% 28%,#7d858d 0,#30363d 24%,#090d12 68%,#5b626a 73%,#14191e 82%);box-shadow:0 4px 9px #000b,inset 0 1px 5px #ffffff55;position:relative;display:grid;place-items:center}
+.dial:after{content:"";position:absolute;width:2px;height:22px;background:#b6d9ff;top:5px;left:calc(50% - 1px);transform-origin:1px 28px;transform:rotate(var(--angle,0deg));border-radius:3px}
+.band input{width:100%;accent-color:#9bcaff}.db{font-variant-numeric:tabular-nums;color:#d8e3ee}
+.master{background:#263545;border:1px solid #405267;border-radius:15px;padding:10px 7px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.master input{writing-mode:vertical-lr;direction:rtl;appearance:slider-vertical;width:30px;height:300px;accent-color:#b5d9ff}
+.master output{background:#172331;padding:8px;border-radius:8px;width:100%;font-weight:700}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.presets button{padding:11px 3px;font-size:12px}
+.transport{background:#0e1720;border:1px solid #354452;border-radius:14px;padding:12px;display:grid;gap:10px}
+.track{display:flex;align-items:center;gap:10px;min-width:0}.cover{width:48px;height:48px;flex:none;border-radius:10px;background:linear-gradient(135deg,#244e5a,#152331);display:grid;place-items:center;font-size:22px}
+.trackinfo{min-width:0;flex:1}.trackinfo b,.trackinfo span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trackinfo span{font-size:11px;color:var(--muted)}
+.controls{display:flex;align-items:center;justify-content:center;gap:12px}.play{width:48px;height:44px;border-radius:50%;font-size:18px;background:#9bcaff;color:#102033;border:0}
+input[type=range]{accent-color:#9bcaff}.seek{width:100%}
+.effects{border:1px solid #354452;border-radius:14px;padding:12px;background:#101820}.effects h2{font-size:13px;margin:0 0 10px}.effectgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.effectgrid button{font-size:11px;padding:10px 3px}
+footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#8293a3;font-size:9px;letter-spacing:.7px}
+@media(max-width:390px){body{padding:8px 5px}.mixer{grid-template-columns:minmax(0,1fr) 65px}.master input{height:270px}.dial{width:58px;height:58px}.presets button{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><div class="kicker">REPERTÓRIO <span>EQ / 06</span></div><h1>Mesa Player Pro</h1></div><button class="iconbtn" id="bypass" aria-label="Ligar ou desligar processamento">⏻</button></header>
+<main>
+<div class="notice"><span>♫ Selecione músicas do seu aparelho</span><label class="filelabel primary" for="files">Adicionar</label><input id="files" type="file" accept="audio/*" multiple></div>
+<section class="signal"><div class="signalhead"><span>ANÁLISE DO SINAL</span><span id="state">SOM ORIGINAL</span></div><canvas id="scope"></canvas><div class="freq"><span>60</span><span>170</span><span>350</span><span>1k</span><span>3.5k</span><span>10k Hz</span></div></section>
+<div class="row"><b>6 BANDAS <span class="blue" id="presetName">Neutro</span></b><span class="small">−12 / +12 dB</span></div>
+<div class="mixer">
+<section class="bands" id="bands"></section>
+<aside class="master"><b style="font-size:11px">VOLUME</b><span class="small">Geral</span><input id="volume" type="range" min="0" max="100" value="80"><output id="volumeVal">80%</output></aside>
+</div>
+<div class="presets"><button id="reset">↻ Zerar</button><button id="grave">Grave +</button><button id="voz">Voz</button><button id="brilho">Brilho</button></div>
+<section class="effects"><h2>PROCESSAMENTO DE ÁUDIO</h2><div class="effectgrid">
+<button data-fx="reverb">Reverb: OFF</button><button data-fx="echo">Eco: OFF</button><button data-fx="bass">Bass Boost: OFF</button><button data-fx="virtual">Virtualizador: OFF</button><button data-fx="compressor">Compressor: OFF</button><button id="fxreset">Limpar efeitos</button>
+</div><p class="small">Os efeitos são aplicados à música tocada dentro deste player.</p></section>
+<section class="transport">
+<div class="track"><div class="cover">♫</div><div class="trackinfo"><b id="trackTitle">Nenhuma música selecionada</b><span id="trackArtist">Adicione arquivos de áudio para começar</span></div></div>
+<input class="seek" id="seek" type="range" min="0" max="1000" value="0">
+<div class="row small"><span id="current">0:00</span><span id="duration">0:00</span></div>
+<div class="controls"><button id="prev">⏮</button><button class="play" id="play">▶</button><button id="next">⏭</button></div>
+<audio id="audio" preload="metadata"></audio>
+<div id="playlist" class="small">A lista de reprodução aparecerá aqui.</div>
+</section>
+</main>
+<footer><span>PLAYER + MESA DIGITAL</span><span>PROCESSAMENTO LOCAL</span></footer>
+</div>
+<script>
+const $=s=>document.querySelector(s), names=['Grave','Médio-grave','Médio','Voz','Voz-agudo','Agudo'], freqs=[60,170,350,1000,3500,10000];
+const bands=$('#bands'); let vals=[0,0,0,0,0,0], files=[], index=0, ctx, source, filters=[], analyser, master, delay, wet, dry, convolver, compressor, bass, stereo, enabled=true, fx={reverb:false,echo:false,bass:false,virtual:false,compressor:false};
+function buildBands(){bands.innerHTML='';names.forEach((n,i)=>{let d=document.createElement('div');d.className='band';d.innerHTML=`<strong>${n}</strong><small>${freqs[i]>=1000?(freqs[i]/1000)+' kHz':freqs[i]+' Hz'}</small><div class="dial" id="dial${i}"></div><input aria-label="${n}" type="range" min="-12" max="12" step=".5" value="0" id="eq${i}"><div class="db"><span id="val${i}">0.0</span> dB</div>`;bands.append(d);d.querySelector('input').addEventListener('input',e=>{vals[i]=+e.target.value;$('#val'+i).textContent=vals[i].toFixed(1);updateDial(i);applyEQ();$('#presetName').textContent='Personalizado'});});}
+function updateDial(i){$('#dial'+i).style.setProperty('--angle',(vals[i]/12*135)+'deg')}
+function setupAudio(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();source=ctx.createMediaElementSource($('#audio'));filters=freqs.map((f,i)=>{let n=ctx.createBiquadFilter();n.type=i===0?'lowshelf':i===5?'highshelf':'peaking';n.frequency.value=f;n.Q.value= i===0||i===5?0.7:1;return n});
+master=ctx.createGain();master.gain.value=.8;analyser=ctx.createAnalyser();analyser.fftSize=1024;
+bass=ctx.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=90;bass.gain.value=0;
+compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-24;compressor.ratio.value=3;
+delay=ctx.createDelay(1);delay.delayTime.value=.28;let fb=ctx.createGain();fb.gain.value=.22;wet=ctx.createGain();wet.gain.value=0;delay.connect(fb);fb.connect(delay);delay.connect(wet);convolver=ctx.createConvolver();let irLen=ctx.sampleRate*1.6,ir=ctx.createBuffer(2,irLen,ctx.sampleRate);for(let ch=0;ch<2;ch++){let data=ir.getChannelData(ch);for(let j=0;j<irLen;j++)data[j]=(Math.random()*2-1)*Math.pow(1-j/irLen,2.5)}convolver.buffer=ir;reverbWet=ctx.createGain();reverbWet.gain.value=0;
+stereo=ctx.createStereoPanner();stereo.pan.value=0;
+let chain=[...filters,bass,compressor,stereo,analyser,master,ctx.destination];source.connect(filters[0]);filters.forEach((f,i)=>{if(i<filters.length-1)f.connect(filters[i+1])});filters.at(-1).connect(bass);bass.connect(compressor);compressor.connect(stereo);compressor.connect(delay);wet.connect(stereo);compressor.connect(convolver);convolver.connect(reverbWet);reverbWet.connect(stereo);stereo.connect(analyser);analyser.connect(master);master.connect(ctx.destination);
+$('#audio').addEventListener('play',()=>ctx.resume());}
+function applyEQ(){if(!ctx)return;filters.forEach((f,i)=>f.gain.setTargetAtTime(enabled?vals[i]:0,ctx.currentTime,.02))}
+function applyFX(){if(!ctx)return;bass.gain.setTargetAtTime(fx.bass?7:0,ctx.currentTime,.04);wet.gain.setTargetAtTime(fx.echo?0.3:0,ctx.currentTime,.04);reverbWet.gain.setTargetAtTime(fx.reverb?0.24:0,ctx.currentTime,.04);compressor.ratio.setTargetAtTime(fx.compressor?5:1,ctx.currentTime,.04);compressor.threshold.setTargetAtTime(fx.compressor?-24:0,ctx.currentTime,.04);stereo.pan.setTargetAtTime(fx.virtual?0.25:0,ctx.currentTime,.04);$('#state').textContent=enabled?'PROCESSANDO':'BYPASS'}
+function toggleFx(k){fx[k]=!fx[k];$(`[data-fx="${k}"]`).textContent=({reverb:'Reverb',echo:'Eco',bass:'Bass Boost',virtual:'Virtualizador',compressor:'Compressor'}[k])+': '+(fx[k]?'ON':'OFF');applyFX()}
+document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>toggleFx(b.dataset.fx));
+$('#fxreset').onclick=()=>{Object.keys(fx).forEach(k=>fx[k]=false);document.querySelectorAll('[data-fx]').forEach(b=>b.textContent=({reverb:'Reverb',echo:'Eco',bass:'Bass Boost',virtual:'Virtualizador',compressor:'Compressor'}[b.dataset.fx])+': OFF');applyFX()};
+function preset(a,n){vals=a.slice();vals.forEach((v,i)=>{$('#eq'+i).value=v;$('#val'+i).textContent=v.toFixed(1);updateDial(i)});$('#presetName').textContent=n;applyEQ()}
+$('#reset').onclick=()=>preset([0,0,0,0,0,0],'Neutro');$('#grave').onclick=()=>preset([7,5,2,0,0,0],'Grave +');$('#voz').onclick=()=>preset([-2,0,2,5,3,0],'Voz');$('#brilho').onclick=()=>preset([-1,0,0,1,4,6],'Brilho');
+$('#volume').oninput=e=>{let v=+e.target.value;$('#volumeVal').textContent=v+'%';if(ctx)master.gain.setTargetAtTime(v/100,ctx.currentTime,.03)};
+$('#bypass').onclick=()=>{enabled=!enabled;$('#bypass').classList.toggle('active',enabled);$('#bypass').textContent=enabled?'⏻':'⏼';applyEQ();applyFX()};
+const audio=$('#audio');function fmt(t){if(!isFinite(t))return'0:00';return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function load(i){if(!files.length)return;index=(i+files.length)%files.length;audio.src=URL.createObjectURL(files[index]);$('#trackTitle').textContent=files[index].name.replace(/\.[^.]+$/,'');$('#trackArtist').textContent='Arquivo local • faixa '+(index+1)+' de '+files.length;audio.load();setupAudio();audio.play().then(()=>$('#play').textContent='Ⅱ').catch(()=>$('#play').textContent='▶');renderList()}
+function renderList(){$('#playlist').innerHTML=files.map((f,i)=>`<div style="padding:5px 0;${i===index?'color:#9bcaff':''}">${i===index?'▶':'♫'} ${f.name.replace(/[&<>"]/g,'')}</div>`).join('')}
+$('#files').onchange=e=>{files=Array.from(e.target.files||[]);if(files.length)load(0)};
+$('#play').onclick=()=>{if(!files.length){$('#files').click();return}setupAudio();if(audio.paused)audio.play();else audio.pause()};
+audio.onplay=()=>$('#play').textContent='Ⅱ';audio.onpause=()=>$('#play').textContent='▶';audio.onended=()=>load(index+1);
+$('#prev').onclick=()=>load(index-1);$('#next').onclick=()=>load(index+1);
+audio.ontimeupdate=()=>{$('#current').textContent=fmt(audio.currentTime);$('#duration').textContent=fmt(audio.duration);if(isFinite(audio.duration))$('#seek').value=audio.currentTime/audio.duration*1000};
+$('#seek').oninput=e=>{if(isFinite(audio.duration))audio.currentTime=audio.duration*(+e.target.value/1000)};
+buildBands();$('#bypass').classList.add('active');
+const c=$('#scope'),g=c.getContext('2d');function draw(){let w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}g.clearRect(0,0,c.width,c.height);g.strokeStyle='#6fb6ee';g.lineWidth=2*dpr;g.beginPath();if(analyser&& !audio.paused){let a=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(a);for(let x=0;x<w;x++){let v=a[Math.floor(x/w*a.length)]/255;let y=h-(v* h*.9+2);x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}else{for(let x=0;x<w;x++){let y=h/2+Math.sin(x*.045+Date.now()*.001)*2;x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}g.stroke();requestAnimationFrame(draw)}draw();
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
