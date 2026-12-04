@@ -10,7 +10,9 @@ android {
     defaultConfig {
         applicationId 'com.mesaplayerpro'
         minSdk 29
-        targetSdk 35
+        // Initial sideloaded prototype; a production release needs a
+        // proper MediaProjection foreground service for newer target SDKs.
+        targetSdk 32
         versionCode 1
         versionName '0.1.0'
     }
