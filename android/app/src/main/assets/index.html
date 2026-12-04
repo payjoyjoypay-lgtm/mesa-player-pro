@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Mesa Player Pro - Teste</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:20px;background:#10151d;color:#f3f6fa;font:16px Arial,sans-serif}
+h1{font-size:24px;margin:4px 0 8px}.sub{color:#aab5c4;font-size:14px;line-height:1.45}
+.panel{background:#1b2430;border:1px solid #344254;border-radius:16px;padding:16px;margin-top:16px}
+input{width:100%;padding:13px;border-radius:9px;border:1px solid #526276;background:#0d131b;color:white;font-size:16px}
+button{border:0;border-radius:10px;padding:13px 15px;font-weight:bold;font-size:15px;margin:10px 6px 0 0;background:#2387ee;color:white}
+button.secondary{background:#435164}.video{width:100%;aspect-ratio:16/9;margin-top:12px;background:#080b10;border-radius:10px;overflow:hidden}.video iframe{width:100%;height:100%;border:0}
+.status{padding:12px;border-radius:9px;background:#0d131b;color:#cbd7e5;margin-top:12px;font-size:14px;min-height:44px}
+.meter{height:18px;background:#0b1017;border-radius:20px;overflow:hidden;margin:8px 0 14px}.fill{height:100%;width:0;background:linear-gradient(90deg,#16b86a,#d5d52a,#ed5b48);transition:width .08s}
+small{color:#9ba9ba}.note{font-size:13px;color:#aab5c4;line-height:1.5}
+</style>
+</head>
+<body>
+<h1>Mesa Player Pro</h1>
+<div class="sub">Protótipo Android • teste de captura de áudio</div>
+<section class="panel">
+<strong>1. Abrir vídeo do YouTube</strong>
+<p class="note">Cole um link ou ID de vídeo. O conteúdo será reproduzido pelo player incorporado oficial.</p>
+<input id="videoId" placeholder="Link ou ID do vídeo do YouTube">
+<button onclick="loadVideo()">Abrir vídeo</button>
+<div class="video"><iframe id="player" title="YouTube player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+</section>
+<section class="panel">
+<strong>2. Testar captura do áudio</strong>
+<p class="note">Com o vídeo tocando, autorize a captura na janela do Android. O aplicativo não usa o microfone para medir este sinal.</p>
+<button onclick="startCapture()">Autorizar e medir áudio</button>
+<button class="secondary" onclick="stopCapture()">Parar</button>
+<div id="status" class="status">Aguardando autorização.</div>
+<p><small>Nível RMS</small></p><div class="meter"><div id="rms" class="fill"></div></div>
+<p><small>Pico</small></p><div class="meter"><div id="peak" class="fill"></div></div>
+<div class="note">Se os medidores permanecerem zerados, o YouTube/WebView pode não permitir a captura neste aparelho. Isso não significa que o vídeo deixou de tocar.</div>
+</section>
+<script>
+function extractId(value){
+ const v=value.trim(); if(/^[\w-]{11}$/.test(v)) return v;
+ try{const u=new URL(v); if(u.hostname.includes('youtu.be')) return u.pathname.slice(1,12);
+ const id=u.searchParams.get('v'); if(id) return id;
+ const parts=u.pathname.split('/'); const i=parts.findIndex(x=>x==='embed'||x==='shorts'); return i>=0?parts[i+1]:'';}catch(e){return '';}
+}
+function loadVideo(){const id=extractId(document.getElementById('videoId').value);if(!id){setCaptureStatus('Link ou ID inválido.');return;}document.getElementById('player').src='https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0';}
+function startCapture(){if(window.MesaNative)MesaNative.requestCapture();else setCaptureStatus('Ponte Android indisponível.');}
+function stopCapture(){if(window.MesaNative)MesaNative.stopCapture();}
+function setCaptureStatus(s){document.getElementById('status').textContent=s;}
+function updateAudioMeter(rms,peak){document.getElementById('rms').style.width=Math.min(100,rms*500)+'%';document.getElementById('peak').style.width=Math.min(100,peak*100)+'%';}
+function resetAudioMeter(){updateAudioMeter(0,0);}
+</script>
+</body></html>
