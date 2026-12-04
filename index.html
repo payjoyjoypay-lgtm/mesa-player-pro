@@ -92,7 +92,18 @@ $('#reset').onclick=()=>preset([0,0,0,0,0,0],'Neutro');$('#grave').onclick=()=>p
 $('#volume').oninput=e=>{let v=+e.target.value;$('#volumeVal').textContent=v+'%';if(ctx)master.gain.setTargetAtTime(v/100,ctx.currentTime,.03)};
 $('#bypass').onclick=()=>{enabled=!enabled;$('#bypass').classList.toggle('active',enabled);$('#bypass').textContent=enabled?'⏻':'⏼';applyEQ();applyFX()};
 const audio=$('#audio');function fmt(t){if(!isFinite(t))return'0:00';return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
-function load(i){if(!files.length)return;index=(i+files.length)%files.length;audio.src=URL.createObjectURL(files[index]);$('#trackTitle').textContent=files[index].name.replace(/\.[^.]+$/,'');$('#trackArtist').textContent='Arquivo local • faixa '+(index+1)+' de '+files.length;audio.load();setupAudio();audio.play().then(()=>$('#play').textContent='Ⅱ').catch(()=>$('#play').textContent='▶');renderList()}
+function updateMediaSession(){
+ if(!('mediaSession' in navigator)||!files.length)return;
+ const title=files[index].name.replace(/\\.[^.]+$/,'');
+ try{navigator.mediaSession.metadata=new MediaMetadata({title,artist:'Mesa Player Pro',album:'Reprodução local'});}catch(e){}
+ navigator.mediaSession.playbackState=audio.paused?'paused':'playing';
+}
+function setupMediaActions(){
+ if(!('mediaSession' in navigator))return;
+ const actions={play:()=>{setupAudio();audio.play().catch(()=>{})},pause:()=>audio.pause(),previoustrack:()=>load(index-1),nexttrack:()=>load(index+1),seekbackward:()=>{audio.currentTime=Math.max(0,audio.currentTime-10)},seekforward:()=>{audio.currentTime=Math.min(audio.duration||Infinity,audio.currentTime+10)},seekto:d=>{if(Number.isFinite(d.seekTime))audio.currentTime=d.seekTime}};
+ for(const [name,handler] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,handler)}catch(e){}}
+}
+function load(i){if(!files.length)return;index=(i+files.length)%files.length;audio.src=URL.createObjectURL(files[index]);$('#trackTitle').textContent=files[index].name.replace(/\\.[^.]+$/,'');$('#trackArtist').textContent='Arquivo local • faixa '+(index+1)+' de '+files.length;audio.load();setupAudio();updateMediaSession();audio.play().then(()=>$('#play').textContent='Ⅱ').catch(()=>$('#play').textContent='▶');renderList()}
 function renderList(){$('#playlist').innerHTML=files.map((f,i)=>`<div style="padding:5px 0;${i===index?'color:#9bcaff':''}">${i===index?'▶':'♫'} ${f.name.replace(/[&<>"]/g,'')}</div>`).join('')}
 $('#files').onchange=e=>{const novas=Array.from(e.target.files||[]);
 if(!novas.length)return;
@@ -103,11 +114,11 @@ else renderList();
 e.target.value='';
 };
 $('#play').onclick=()=>{if(!files.length){$('#files').click();return}setupAudio();if(audio.paused)audio.play();else audio.pause()};
-audio.onplay=()=>$('#play').textContent='Ⅱ';audio.onpause=()=>$('#play').textContent='▶';audio.onended=()=>load(index+1);
+audio.onplay=()=>{$('#play').textContent='Ⅱ';updateMediaSession()};audio.onpause=()=>{$('#play').textContent='▶';updateMediaSession()};audio.onended=()=>load(index+1);
 $('#prev').onclick=()=>load(index-1);$('#next').onclick=()=>load(index+1);
 audio.ontimeupdate=()=>{$('#current').textContent=fmt(audio.currentTime);$('#duration').textContent=fmt(audio.duration);if(isFinite(audio.duration))$('#seek').value=audio.currentTime/audio.duration*1000};
 $('#seek').oninput=e=>{if(isFinite(audio.duration))audio.currentTime=audio.duration*(+e.target.value/1000)};
-buildBands();$('#bypass').classList.add('active');
+buildBands();setupMediaActions();$('#bypass').classList.add('active');
 const c=$('#scope'),g=c.getContext('2d');function draw(){let w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}g.clearRect(0,0,c.width,c.height);g.strokeStyle='#6fb6ee';g.lineWidth=2*dpr;g.beginPath();if(analyser&& !audio.paused){let a=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(a);for(let x=0;x<w;x++){let v=a[Math.floor(x/w*a.length)]/255;let y=h-(v* h*.9+2);x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}else{for(let x=0;x<w;x++){let y=h/2+Math.sin(x*.045+Date.now()*.001)*2;x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}g.stroke();requestAnimationFrame(draw)}draw();
 if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
