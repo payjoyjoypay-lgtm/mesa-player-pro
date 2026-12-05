@@ -39,7 +39,7 @@ canvas{width:100%;height:65px;display:block}.freq{display:flex;justify-content:s
 .trackinfo{min-width:0;flex:1}.trackinfo b,.trackinfo span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trackinfo span{font-size:11px;color:var(--muted)}
 .controls{display:flex;align-items:center;justify-content:center;gap:12px}.play{width:48px;height:44px;border-radius:50%;font-size:18px;background:#9bcaff;color:#102033;border:0}
 input[type=range]{accent-color:#9bcaff}.seek{width:100%}
-.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 0}.tabs button{padding:13px;font-size:13px;border-radius:12px}.page{display:none}.page.active{display:grid;gap:13px}.libraryhead{display:flex;flex-wrap:wrap;gap:8px}.libraryhead button,.libraryhead .filelabel{flex:1;text-align:center;min-width:130px}.libraryhint{font-size:12px;line-height:1.5;color:var(--muted);background:#101820;border:1px solid #354452;border-radius:12px;padding:11px}.playlist{display:grid;gap:6px}.playlist button{width:100%;text-align:left;display:flex;gap:8px;align-items:center;overflow:hidden}.playlist button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.playlist button small{margin-left:auto;color:var(--muted);flex:none}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 0}.tabs button{padding:13px;font-size:13px;border-radius:12px}.page{display:none}.page.active{display:grid;gap:13px}.libraryhead{display:flex;flex-wrap:wrap;gap:8px}.libraryhead button,.libraryhead .filelabel{flex:1;text-align:center;min-width:130px}.libraryhint{font-size:12px;line-height:1.5;color:var(--muted);background:#101820;border:1px solid #354452;border-radius:12px;padding:11px}.folderbrowser{background:#101820;border:1px solid #354452;border-radius:14px;padding:12px;display:grid;gap:10px}.foldertoolbar{display:flex;gap:7px;flex-wrap:wrap}.foldertoolbar button{flex:1}.folderpath{font-size:12px;color:#9bcaff;overflow-wrap:anywhere}.folderlist{display:grid;gap:6px;max-height:310px;overflow:auto}.folderitem{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:12px}.folderitem .foldericon{font-size:19px;flex:none}.folderitem .foldername{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.folderitem small{color:var(--muted);flex:none}.folderempty{padding:14px;text-align:center;color:var(--muted);font-size:12px}.playlist{display:grid;gap:6px}.playlist button{width:100%;text-align:left;display:flex;gap:8px;align-items:center;overflow:hidden}.playlist button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.playlist button small{margin-left:auto;color:var(--muted);flex:none}
 .ytbox{background:#101820;border:1px solid #354452;border-radius:14px;padding:12px;display:grid;gap:9px}.ytbox input{width:100%;min-width:0;padding:12px;border-radius:10px;border:1px solid #45586c;background:#0b121a;color:var(--text)}.ytframe{width:100%;aspect-ratio:16/9;background:#05080c;border-radius:10px;overflow:hidden}.ytframe iframe{width:100%;height:100%;border:0}.meter{height:12px;background:#080e14;border-radius:20px;overflow:hidden;margin:5px 0 9px}.meterfill{height:100%;width:0;background:linear-gradient(90deg,#16b86a,#d5d52a,#ed5b48);transition:width .08s}.capture-status{font-size:12px;color:var(--muted);padding:8px;background:#0b121a;border-radius:9px}.effects{border:1px solid #354452;border-radius:14px;padding:12px;background:#101820}.effects h2{font-size:13px;margin:0 0 10px}.effectgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.effectgrid button{font-size:11px;padding:10px 3px}
 footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#8293a3;font-size:9px;letter-spacing:.7px}
 @media(max-width:390px){body{padding:8px 5px}.mixer{grid-template-columns:minmax(0,1fr) 65px}.master input{height:270px}.dial{width:58px;height:58px}.presets button{font-size:11px}}
@@ -63,7 +63,14 @@ footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#829
 </div><p class="small">Os efeitos são aplicados à música tocada dentro deste player.</p></section>
 </section>
 <section class="page" id="musicPage">
-<div class="libraryhint">Escolha músicas armazenadas no celular ou selecione uma pasta inteira. Os arquivos ficam no aparelho; nada é enviado para a internet.</div>
+<div class="libraryhint">Sua biblioteca fica dentro do Mesa Player Pro. Escolha uma pasta principal uma única vez e navegue pelas pastas e subpastas sem sair do aplicativo.</div>
+<section class="folderbrowser">
+ <div class="row"><b>📁 BIBLIOTECA DO CELULAR</b><span class="small" id="folderCount">Pastas e faixas</span></div>
+ <div class="foldertoolbar"><button class="primary" id="chooseRoot">Escolher pasta principal</button><button id="folderBack" disabled>← Voltar</button><button id="playFolder">▶ Reproduzir pasta</button></div>
+ <div class="folderpath" id="folderPath">Nenhuma pasta selecionada</div>
+ <div class="folderlist" id="folderList"><div class="folderempty">Toque em “Escolher pasta principal” para começar.</div></div>
+ <div class="small">A autorização fica salva no aparelho. Suas músicas não são enviadas para a internet.</div>
+</section>
 <section class="ytbox">
 <div class="row"><b>YOUTUBE • PLAYER OFICIAL</b><span class="small">Reprodução online</span></div>
 <p class="small">Cole o link ou ID de um vídeo. O YouTube toca no próprio aplicativo; os medidores mostram o áudio capturado quando o Android permitir.</p>
@@ -78,7 +85,7 @@ footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#829
 <div class="small">Pico</div><div class="meter"><div id="capturePeak" class="meterfill"></div></div>
 <p class="small">A captura é apenas para medição. Os efeitos da mesa são aplicados às músicas locais selecionadas acima; o áudio do YouTube não é alterado.</p>
 </section>
-<div class="libraryhead"><label class="filelabel primary" for="files">＋ Escolher músicas</label><input id="files" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" multiple><label class="filelabel" for="folderFiles">📁 Selecionar pasta</label><input id="folderFiles" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" webkitdirectory directory multiple></div>
+<input id="files" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" multiple hidden><input id="folderFiles" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" webkitdirectory directory multiple hidden>
 <section class="transport">
 <div class="track"><div class="cover">♫</div><div class="trackinfo"><b id="trackTitle">Nenhuma música selecionada</b><span id="trackArtist">Adicione arquivos de áudio para começar</span></div></div>
 <input class="seek" id="seek" type="range" min="0" max="1000" value="0">
@@ -93,7 +100,7 @@ footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#829
 </div>
 <script>
 const $=s=>document.querySelector(s), names=['Grave','Médio-grave','Médio','Voz','Voz-agudo','Agudo'], freqs=[60,170,350,1000,3500,10000];
-const bands=$('#bands'); let vals=[0,0,0,0,0,0], files=[], index=0, ctx, source, filters=[], analyser, master, delay, wet, convolver, compressor, bass, splitter, merger, sideWidth, enabled=true, fx={reverb:false,echo:false,bass:false,virtual:false,compressor:false};
+const bands=$('#bands'); let vals=[0,0,0,0,0,0], files=[], index=0, folderStack=[], currentFolderId='', currentFolderName='', currentFolderItems=[], ctx, source, filters=[], analyser, master, delay, wet, convolver, compressor, bass, splitter, merger, sideWidth, enabled=true, fx={reverb:false,echo:false,bass:false,virtual:false,compressor:false};
 function buildBands(){bands.innerHTML='';names.forEach((n,i)=>{let d=document.createElement('div');d.className='band';d.innerHTML=`<strong>${n}</strong><small>${freqs[i]>=1000?(freqs[i]/1000)+' kHz':freqs[i]+' Hz'}</small><div class="dial" id="dial${i}"></div><input aria-label="${n}" type="range" min="-12" max="12" step=".5" value="0" id="eq${i}"><div class="db"><span id="val${i}">0.0</span> dB</div>`;bands.append(d);d.querySelector('input').addEventListener('input',e=>{vals[i]=+e.target.value;$('#val'+i).textContent=vals[i].toFixed(1);updateDial(i);applyEQ();$('#presetName').textContent='Personalizado'});});}
 function updateDial(i){$('#dial'+i).style.setProperty('--angle',(vals[i]/12*135)+'deg')}
 function setupAudio(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();source=ctx.createMediaElementSource($('#audio'));const highpass=ctx.createBiquadFilter();highpass.type='highpass';highpass.frequency.value=28;highpass.Q.value=0.707;filters=freqs.map((f,i)=>{let n=ctx.createBiquadFilter();n.type=i===0?'lowshelf':i===5?'highshelf':'peaking';n.frequency.value=f;n.Q.value= i===0||i===5?0.7:1;return n});
@@ -137,12 +144,58 @@ function setupMediaActions(){
  const actions={play:()=>{setupAudio();audio.play().catch(()=>{})},pause:()=>audio.pause(),previoustrack:()=>load(index-1),nexttrack:()=>load(index+1),seekbackward:()=>{audio.currentTime=Math.max(0,audio.currentTime-10)},seekforward:()=>{audio.currentTime=Math.min(audio.duration||Infinity,audio.currentTime+10)},seekto:d=>{if(Number.isFinite(d.seekTime))audio.currentTime=d.seekTime}};
  for(const [name,handler] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,handler)}catch(e){}}
 }
-function load(i){if(!files.length)return;index=(i+files.length)%files.length;audio.src=URL.createObjectURL(files[index]);$('#trackTitle').textContent=files[index].name.replace(/\.[^.]+$/,'');$('#trackArtist').textContent='Arquivo local • faixa '+(index+1)+' de '+files.length;audio.load();setupAudio();updateMediaSession();audio.play().then(()=>$('#play').textContent='Ⅱ').catch(()=>$('#play').textContent='▶');renderList()}
+function load(i){if(!files.length)return;index=(i+files.length)%files.length;audio.src=files[index].uri||URL.createObjectURL(files[index]);$('#trackTitle').textContent=files[index].name.replace(/\.[^.]+$/,'');$('#trackArtist').textContent='Arquivo local • faixa '+(index+1)+' de '+files.length;audio.load();setupAudio();updateMediaSession();audio.play().then(()=>$('#play').textContent='Ⅱ').catch(()=>$('#play').textContent='▶');renderList()}
 function renderList(){const list=$('#playlist');list.innerHTML='';$('#songCount').textContent=files.length+' faixa'+(files.length===1?'':'s');if(!files.length){list.textContent='Adicione músicas para montar sua lista.';return}files.forEach((f,i)=>{const b=document.createElement('button');b.type='button';b.className=i===index?'active':'';const icon=document.createElement('span');icon.textContent=i===index?'▶':'♫';const name=document.createElement('span');name.textContent=f.name;const num=document.createElement('small');num.textContent=String(i+1);b.append(icon,name,num);b.onclick=()=>load(i);list.append(b)})}
 function addFiles(fileList){const audioFiles=Array.from(fileList||[]).filter(f=>f.type.startsWith('audio/')||/\.(mp3|wav|m4a|aac|ogg|flac|opus|wma)$/i.test(f.name));if(!audioFiles.length)return;const inicio=files.length;files.push(...audioFiles);if(inicio===0)load(0);else renderList()}
 $('#files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#folderFiles').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-$('#play').onclick=()=>{if(!files.length){$('#files').click();return}setupAudio();if(audio.paused)audio.play();else audio.pause()};
+function musicFolderReady(){
+ if(!window.MesaNative||!MesaNative.hasMusicFolder())return;
+ folderStack=[];currentFolderId='';currentFolderName=MesaNative.musicRootName()||'Músicas';
+ openMusicFolder('',currentFolderName,false);
+}
+function openMusicFolder(id,name,push=true){
+ if(!window.MesaNative){$('#folderList').innerHTML='<div class="folderempty">Navegação de pastas disponível no aplicativo Android.</div>';return}
+ if(push)folderStack.push({id:currentFolderId,name:currentFolderName});
+ currentFolderId=id||'';currentFolderName=name||'Pasta';
+ $('#folderPath').textContent=[...folderStack.map(x=>x.name),currentFolderName].join('  ›  ');
+ $('#folderBack').disabled=folderStack.length===0;
+ let items=[];try{items=JSON.parse(MesaNative.listMusicFolder(currentFolderId)||'[]')}catch(e){}
+ currentFolderItems=items;
+ const folders=items.filter(x=>x.directory), tracks=items.filter(x=>!x.directory);
+ $('#folderCount').textContent=folders.length+' pastas • '+tracks.length+' músicas';
+ const list=$('#folderList');list.innerHTML='';
+ if(!items.length){list.innerHTML='<div class="folderempty">Esta pasta ainda não contém músicas ou subpastas compatíveis.</div>';files=[];renderList();return}
+ items.forEach(item=>{
+  const b=document.createElement('button');b.type='button';b.className='folderitem';
+  const ico=document.createElement('span');ico.className='foldericon';ico.textContent=item.directory?'📁':'♫';
+  const label=document.createElement('span');label.className='foldername';label.textContent=item.name;
+  const hint=document.createElement('small');hint.textContent=item.directory?'Abrir pasta':'Tocar';
+  b.append(ico,label,hint);
+  b.onclick=()=>{if(item.directory)openMusicFolder(item.id,item.name,true);else playFolderTrack(item)};
+  list.append(b);
+ });
+ files=tracks;renderList();
+}
+function playFolderTrack(item){
+ const tracks=currentFolderItems.filter(x=>!x.directory);
+ files=tracks;index=Math.max(0,tracks.findIndex(x=>x.id===item.id));load(index);
+}
+function goBackFolder(){
+ if(!folderStack.length)return;
+ const parent=folderStack.pop();openMusicFolder(parent.id,parent.name,false);
+}
+function playCurrentFolder(){
+ const tracks=currentFolderItems.filter(x=>!x.directory);
+ if(!tracks.length){$('#folderPath').textContent+=' • Nenhuma música nesta pasta';return}
+ files=tracks;load(0);
+}
+$('#chooseRoot').onclick=()=>{if(window.MesaNative)MesaNative.chooseMusicFolder();else $('#folderPath').textContent='Use o aplicativo Android para escolher a pasta.'};
+$('#folderBack').onclick=goBackFolder;
+$('#playFolder').onclick=playCurrentFolder;
+if(window.MesaNative&&MesaNative.hasMusicFolder())musicFolderReady();
+
+$('#play').onclick=()=>{if(!files.length){$('#folderList').scrollIntoView({behavior:'smooth',block:'center'});return}setupAudio();if(audio.paused)audio.play();else audio.pause()};
 audio.onplay=()=>{if(ctx)ctx.resume().catch(()=>{});$('#play').textContent='Ⅱ';updateMediaSession()};audio.onpause=()=>{$('#play').textContent='▶';updateMediaSession()};audio.onended=()=>load(index+1);
 $('#prev').onclick=()=>load(index-1);$('#next').onclick=()=>load(index+1);
 audio.ontimeupdate=()=>{$('#current').textContent=fmt(audio.currentTime);$('#duration').textContent=fmt(audio.duration);if(isFinite(audio.duration))$('#seek').value=audio.currentTime/audio.duration*1000};
