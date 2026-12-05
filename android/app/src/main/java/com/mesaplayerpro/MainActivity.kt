@@ -17,6 +17,10 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import java.io.FilterInputStream
+import java.io.InputStream
 import android.media.audiofx.Equalizer
 import android.media.audiofx.BassBoost
 import androidx.activity.ComponentActivity
@@ -114,7 +118,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        webView.webViewClient = WebViewClient()
+        webView.webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
+                val url = request?.url ?: return null
+                if (url.scheme == "https" && url.host == "com.mesaplayerpro" &&
+                    url.pathSegments.size == 2 && url.pathSegments[0] == "media") {
+                    val mediaId = url.pathSegments[1].toLongOrNull() ?: return null
+                    return openMediaResponse(mediaId, request)
+                }
+                return super.shouldInterceptRequest(view, request)
+            }
+        }
         webView.addJavascriptInterface(Bridge(), "MesaNative")
         setContentView(webView)
         val html = assets.open("index.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
@@ -314,6 +328,65 @@ class MainActivity : ComponentActivity() {
     }
 
 
+    // Expose MediaStore audio through the app's own HTTPS origin. WebView can then
+    // decode the stream as same-origin media instead of receiving a raw content:// URI.
+    private fun openMediaResponse(mediaId: Long, request: WebResourceRequest): WebResourceResponse? {
+        val mediaUri = Uri.withAppendedPath(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, mediaId.toString())
+        return try {
+            val descriptor = contentResolver.openAssetFileDescriptor(mediaUri, "r") ?: return null
+            val total = descriptor.length
+            val range = request.requestHeaders.entries.firstOrNull { it.key.equals("Range", true) }?.value
+            var start = 0L
+            var end = if (total > 0) total - 1 else -1L
+            var partial = false
+            if (range != null && total > 0) {
+                val match = Regex("bytes=(\\d+)-(\\d*)").matchEntire(range.trim())
+                if (match != null) {
+                    start = match.groupValues[1].toLongOrNull() ?: 0L
+                    end = match.groupValues[2].takeIf { it.isNotEmpty() }?.toLongOrNull() ?: end
+                    if (start >= total || end < start) {
+                        descriptor.close()
+                        return WebResourceResponse("text/plain", "UTF-8", 416, "Range Not Satisfiable",
+                            mapOf("Content-Range" to "bytes */$total"), InputStream.nullInputStream())
+                    }
+                    end = end.coerceAtMost(total - 1)
+                    partial = true
+                }
+            }
+            val stream = descriptor.createInputStream()
+            var skipped = 0L
+            while (skipped < start) {
+                val count = stream.skip(start - skipped)
+                if (count <= 0) break
+                skipped += count
+            }
+            val length = if (total > 0) end - start + 1 else -1L
+            val body: InputStream = if (length >= 0) object : FilterInputStream(stream) {
+                private var remaining = length
+                override fun read(): Int {
+                    if (remaining <= 0) return -1
+                    val value = super.read()
+                    if (value >= 0) remaining--
+                    return value
+                }
+                override fun read(buffer: ByteArray, offset: Int, count: Int): Int {
+                    if (remaining <= 0) return -1
+                    val read = super.read(buffer, offset, minOf(count.toLong(), remaining).toInt())
+                    if (read > 0) remaining -= read
+                    return read
+                }
+            } else stream
+            val headers = mutableMapOf("Accept-Ranges" to "bytes", "Cache-Control" to "no-store")
+            if (length >= 0) headers["Content-Length"] = length.toString()
+            if (partial) headers["Content-Range"] = "bytes $start-$end/$total"
+            val mime = contentResolver.getType(mediaUri) ?: "audio/mpeg"
+            WebResourceResponse(mime, null, if (partial) 206 else 200,
+                if (partial) "Partial Content" else "OK", headers, body)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun requestMusicPermissionAndScan() {
         val permission = if (Build.VERSION.SDK_INT >= 33)
             Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
@@ -355,7 +428,7 @@ class MainActivity : ComponentActivity() {
                             .put("name", name)
                             .put("path", path)
                             .put("directory", false)
-                            .put("uri", uri.toString())
+                            .put("uri", "https://com.mesaplayerpro/media/$id")
                             .put("mime", cursor.getString(mimeCol) ?: "audio/*"))
                     }
                 }
