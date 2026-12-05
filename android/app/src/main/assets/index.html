@@ -48,9 +48,9 @@ footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#829
 <body>
 <div class="app">
 <header><div><div class="kicker">REPERTÓRIO <span>EQ / 06</span></div><h1>Mesa Player Pro</h1></div><button class="iconbtn" id="bypass" aria-label="Ligar ou desligar processamento">⏻</button></header>
-<div class="tabs"><button class="active" id="tabMixer">🎚️ Mesa de som</button><button id="tabMusic">♫ Músicas</button></div>
+<div class="tabs"><button id="tabMixer">🎚️ Mesa de som</button><button class="active" id="tabMusic">♫ Músicas</button></div>
 <main>
-<section class="page active" id="mixerPage">
+<section class="page" id="mixerPage">
 <section class="signal"><div class="signalhead"><span>ANÁLISE DO SINAL</span><span id="state">SOM ORIGINAL</span></div><canvas id="scope"></canvas><div class="freq"><span>60</span><span>170</span><span>350</span><span>1k</span><span>3.5k</span><span>10k Hz</span></div></section>
 <div class="row"><b>6 BANDAS <span class="blue" id="presetName">Neutro</span></b><span class="small">−12 / +12 dB</span></div>
 <div class="mixer">
@@ -62,7 +62,7 @@ footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#829
 <button data-fx="reverb">Reverb: OFF</button><button data-fx="echo">Eco: OFF</button><button data-fx="bass">Bass Boost: OFF</button><button data-fx="virtual">Virtualizador: OFF</button><button data-fx="compressor">Compressor: OFF</button><button id="fxreset">Limpar efeitos</button>
 </div><p class="small">Os efeitos são aplicados à música tocada dentro deste player.</p></section>
 </section>
-<section class="page" id="musicPage">
+<section class="page active" id="musicPage">
 <div class="libraryhint">Sua biblioteca fica dentro do Mesa Player Pro. Escolha uma pasta principal uma única vez e navegue pelas pastas e subpastas sem sair do aplicativo.</div>
 <section class="folderbrowser">
  <div class="row"><b>📁 BIBLIOTECA DO CELULAR</b><span class="small" id="folderCount">Pastas e faixas</span></div>
