@@ -5,8 +5,9 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
-import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -16,6 +17,13 @@ import androidx.core.content.ContextCompat
 
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
+    private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
+
+    private val audioPicker =
+        registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
+            pendingFileCallback?.onReceiveValue(uris.toTypedArray())
+            pendingFileCallback = null
+        }
 
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -47,7 +55,27 @@ class MainActivity : ComponentActivity() {
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
         webView.settings.mediaPlaybackRequiresUserGesture = true
-        webView.webChromeClient = WebChromeClient()
+        webView.settings.allowFileAccess = true
+        webView.settings.allowContentAccess = true
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowFileChooser(
+                view: WebView?,
+                filePathCallback: ValueCallback<Array<Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                pendingFileCallback?.onReceiveValue(null)
+                pendingFileCallback = filePathCallback
+                return try {
+                    audioPicker.launch(arrayOf("audio/*"))
+                    true
+                } catch (e: Exception) {
+                    pendingFileCallback?.onReceiveValue(null)
+                    pendingFileCallback = null
+                    status("Não foi possível abrir o seletor de músicas.")
+                    false
+                }
+            }
+        }
         webView.webViewClient = WebViewClient()
         webView.addJavascriptInterface(Bridge(), "MesaNative")
         setContentView(webView)
@@ -80,7 +108,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class Bridge {
-        @JavascriptInterface fun requestCapture() {
+        @android.webkit.JavascriptInterface fun requestCapture() {
             runOnUiThread {
                 if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO)
                     == PackageManager.PERMISSION_GRANTED) requestProjection()
@@ -88,7 +116,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        @JavascriptInterface fun stopCapture() {
+        @android.webkit.JavascriptInterface fun stopCapture() {
             runOnUiThread {
                 stopService(Intent(this@MainActivity, AudioCaptureService::class.java).apply {
                     action = AudioCaptureService.ACTION_STOP
@@ -112,6 +140,8 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        pendingFileCallback?.onReceiveValue(null)
+        pendingFileCallback = null
         CaptureEvents.listener = null
         webView.destroy()
         super.onDestroy()
