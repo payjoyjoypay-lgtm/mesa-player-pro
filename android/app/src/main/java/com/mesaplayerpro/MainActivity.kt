@@ -232,7 +232,8 @@ class MainActivity : ComponentActivity() {
                         val mime = cursor.getString(mimeCol) ?: ""
                         val directory = mime == DocumentsContract.Document.MIME_TYPE_DIR
                         val audio = mime.startsWith("audio/") || name.matches(Regex("(?i).+\\.(mp3|wav|m4a|aac|ogg|flac|opus|wma)$"))
-                        if (directory || audio) {
+                        // Show audio files and only folders containing audio recursively.
+                        if (audio || (directory && folderContainsAudio(tree, id, 0))) {
                             val item = JSONObject()
                                 .put("id", id)
                                 .put("name", name)
@@ -250,6 +251,35 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        private fun folderContainsAudio(tree: Uri, documentId: String, depth: Int): Boolean {
+            if (depth > 8) return false
+            return try {
+                val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, documentId)
+                val projection = arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE
+                )
+                var found = false
+                contentResolver.query(childrenUri, projection, null, null, null)?.use { cursor ->
+                    val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                    val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                    val mimeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                    while (!found && cursor.moveToNext()) {
+                        val childId = cursor.getString(idCol) ?: continue
+                        val childName = cursor.getString(nameCol) ?: ""
+                        val mime = cursor.getString(mimeCol) ?: ""
+                        val isDirectory = mime == DocumentsContract.Document.MIME_TYPE_DIR
+                        val isAudio = mime.startsWith("audio/") ||
+                            childName.matches(Regex("(?i).+\\\\.(mp3|wav|m4a|aac|ogg|flac|opus|wma)$"))
+                        found = isAudio || (isDirectory && folderContainsAudio(tree, childId, depth + 1))
+                    }
+                }
+                found
+            } catch (_: Exception) {
+                false
+            }
+        }
         @android.webkit.JavascriptInterface fun requestCapture() {
             runOnUiThread {
                 if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO)
