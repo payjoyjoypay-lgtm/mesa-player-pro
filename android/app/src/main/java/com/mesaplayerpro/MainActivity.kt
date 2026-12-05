@@ -204,7 +204,11 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        @android.webkit.JavascriptInterface fun scanMusicLibrary() {\n            runOnUiThread { requestMusicPermissionAndScan() }\n        }\n\n        @android.webkit.JavascriptInterface fun chooseMusicFolder() {
+        @android.webkit.JavascriptInterface fun scanMusicLibrary() {
+            runOnUiThread { requestMusicPermissionAndScan() }
+        }
+
+        @android.webkit.JavascriptInterface fun chooseMusicFolder() {
             runOnUiThread { folderTreePicker.launch(musicTreeUri) }
         }
 
