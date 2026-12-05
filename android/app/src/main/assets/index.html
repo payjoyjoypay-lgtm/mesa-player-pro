@@ -185,8 +185,13 @@ function goBackFolder(){
  if(!folderStack.length)return;
  const parent=folderStack.pop();openMusicFolder(parent.id,parent.name,false);
 }
+function collectFolderTracks(folderId,output,depth=0){
+ if(depth>8||!window.MesaNative)return;
+ let entries=[];try{entries=JSON.parse(MesaNative.listMusicFolder(folderId||'')||'[]')}catch(e){}
+ entries.forEach(item=>{if(item.directory)collectFolderTracks(item.id,output,depth+1);else output.push(item)});
+}
 function playCurrentFolder(){
- const tracks=currentFolderItems.filter(x=>!x.directory);
+ const tracks=[];collectFolderTracks(currentFolderId,tracks);
  if(!tracks.length){$('#folderPath').textContent+=' • Nenhuma música nesta pasta';return}
  files=tracks;load(0);
 }
