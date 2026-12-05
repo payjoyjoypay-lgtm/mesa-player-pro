@@ -77,6 +77,20 @@ input[type=range]{accent-color:#29aaff}.seek{width:100%}
 .effects{border:1px solid #2b4967;border-radius:14px;padding:12px;background:linear-gradient(145deg,#12243a,#0b1725)}
 .effects h2{font-size:13px;margin:0 0 10px;color:#b8dfff;letter-spacing:.8px}
 .effectgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.effectgrid button{font-size:11px;padding:10px 3px}
+
+/* Iluminação rítmica da mesa */
+.studio-lights{border:1px solid #315879;border-radius:15px;padding:13px;background:linear-gradient(145deg,#10243a,#081421);box-shadow:inset 0 1px #ffffff10,0 8px 20px #0004}
+.studio-lights h2{font-size:13px;letter-spacing:1px;color:#b8dfff;margin:0}
+.light-stage{margin:12px 0 10px;padding:13px 10px;border-radius:12px;background:radial-gradient(ellipse at 50% 100%,#12385a88,transparent 70%),#050c15;border:1px solid #203e5a;display:grid;gap:10px;overflow:hidden}
+.light-row{display:flex;justify-content:space-around;gap:5px}
+.led{height:9px;flex:1;max-width:24px;border-radius:20px;background:#183047;box-shadow:0 0 3px #17344c;opacity:.5;transition:background .08s,opacity .08s,box-shadow .08s}
+.led.low{--hue:195}.led.mid{--hue:215}.led.high{--hue:285}
+.led.on{background:hsl(var(--hue) 100% 65%);opacity:1;box-shadow:0 0 7px hsl(var(--hue) 100% 60%),0 0 17px hsl(var(--hue) 100% 55% / .8)}
+.light-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.light-controls button{flex:1;font-size:11px;padding:9px 5px}
+.light-controls input{width:85px;accent-color:#36b7ff}
+.light-caption{font-size:10px;color:#819db8}
+
 footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#68819a;font-size:9px;letter-spacing:1px}
 @media(max-width:390px){.app{border-radius:0}body{padding:0}.mixer{grid-template-columns:minmax(0,1fr) 65px}.master input{height:270px}.dial{width:58px;height:58px}.presets button{font-size:11px}}
 </style>
@@ -88,6 +102,16 @@ footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#688
 <main>
 <section class="page" id="mixerPage">
 <section class="signal"><div class="signalhead"><span>ANÁLISE DO SINAL</span><span id="state">SOM ORIGINAL</span></div><canvas id="scope"></canvas><div class="freq"><span>60</span><span>170</span><span>350</span><span>1k</span><span>3.5k</span><span>10k Hz</span></div></section>
+
+<section class="studio-lights">
+ <div class="row"><h2>ILUMINAÇÃO DE ESTÚDIO</h2><span class="small" id="lightStatus">AGUARDANDO ÁUDIO</span></div>
+ <div class="light-stage" id="lightStage" aria-label="Luzes LED sincronizadas com a música">
+  <div class="light-row" id="ledLow"></div><div class="light-row" id="ledMid"></div><div class="light-row" id="ledHigh"></div>
+ </div>
+ <div class="light-controls"><button class="active" data-light-mode="beat">Batida</button><button data-light-mode="spectrum">Espectro</button><button data-light-mode="ambient">Ambiente</button><label class="light-caption">Intensidade <input id="lightIntensity" type="range" min="20" max="100" value="75"></label></div>
+ <div class="light-caption">LEDs reagem aos graves, médios e agudos da música local. Efeito suave, sem flashes agressivos.</div>
+</section>
+
 <div class="row"><b>6 BANDAS <span class="blue" id="presetName">Neutro</span></b><span class="small">−12 / +12 dB</span></div>
 <div class="mixer">
 <section class="bands" id="bands"></section>
@@ -260,8 +284,35 @@ $('#stopCapture').onclick=()=>{if(window.MesaNative)window.MesaNative.stopCaptur
 window.setCaptureStatus=function(s){const el=$('#captureStatus');if(el)el.textContent=s};
 window.updateAudioMeter=function(rms,peak){const r=$('#captureRms'),p=$('#capturePeak');if(r)r.style.width=Math.min(100,Math.max(0,rms*500))+'%';if(p)p.style.width=Math.min(100,Math.max(0,peak*100))+'%'};
 window.resetAudioMeter=function(){window.updateAudioMeter(0,0)};
-buildBands();setupMediaActions();renderList();$('#bypass').classList.add('active');
-const c=$('#scope'),g=c.getContext('2d');function draw(){let w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}g.clearRect(0,0,c.width,c.height);g.strokeStyle='#6fb6ee';g.lineWidth=2*dpr;g.beginPath();if(analyser&& !audio.paused){let a=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(a);for(let x=0;x<w;x++){let v=a[Math.floor(x/w*a.length)]/255;let y=h-(v* h*.9+2);x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}else{for(let x=0;x<w;x++){let y=h/2+Math.sin(x*.045+Date.now()*.001)*2;x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}g.stroke();requestAnimationFrame(draw)}draw();
+buildBands();initStudioLights();setupMediaActions();renderList();$('#bypass').classList.add('active');
+const c=$('#scope'),g=c.getContext('2d');
+let lightMode='beat',lightIntensity=.75,lightPulse=0;
+function initStudioLights(){
+ ['ledLow','ledMid','ledHigh'].forEach((id,row)=>{const el=$('#'+id);for(let i=0;i<18;i++){const led=document.createElement('i');led.className='led '+(['low','mid','high'][row]);el.append(led)}});
+ document.querySelectorAll('[data-light-mode]').forEach(b=>b.onclick=()=>{lightMode=b.dataset.lightMode;document.querySelectorAll('[data-light-mode]').forEach(x=>x.classList.toggle('active',x===b))});
+ $('#lightIntensity').oninput=e=>lightIntensity=(+e.target.value)/100;
+}
+function updateStudioLights(data){
+ const active=!!(analyser && !audio.paused && data);
+ const low=active?data.slice(1,9).reduce((a,b)=>a+b,0)/8/255:0;
+ const mid=active?data.slice(9,45).reduce((a,b)=>a+b,0)/36/255:0;
+ const high=active?data.slice(45,150).reduce((a,b)=>a+b,0)/105/255:0;
+ const beat=Math.max(0,Math.min(1,low*1.7));
+ lightPulse=lightPulse*.72+beat*.28;
+ $('#lightStatus').textContent=active?'SINCRONIZADO':'AGUARDANDO ÁUDIO';
+ [['ledLow',low],['ledMid',mid],['ledHigh',high]].forEach(([id,energy],row)=>{
+  const leds=$('#'+id).children;
+  for(let i=0;i<leds.length;i++){
+   let threshold=(i+1)/leds.length;
+   let level=lightMode==='ambient'?.38+Math.sin(Date.now()/850+i*.45+row)*.12:lightMode==='spectrum'?energy*(.7+((i%5)/10)):energy*(.45+lightPulse*.85);
+   const on=active&&level*lightIntensity>threshold*.43;
+   leds[i].classList.toggle('on',on);
+   leds[i].style.opacity=on?String(Math.min(1,.35+level*lightIntensity*1.4)):'0.22';
+  }
+ });
+}
+
+function draw(){let w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}g.clearRect(0,0,c.width,c.height);let lightData=null;if(analyser && !audio.paused){lightData=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(lightData)}updateStudioLights(lightData);g.strokeStyle='#6fb6ee';g.lineWidth=2*dpr;g.beginPath();if(analyser&& !audio.paused){let a=lightData||new Uint8Array(analyser.frequencyBinCount);for(let x=0;x<w;x++){let v=a[Math.floor(x/w*a.length)]/255;let y=h-(v* h*.9+2);x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}else{for(let x=0;x<w;x++){let y=h/2+Math.sin(x*.045+Date.now()*.001)*2;x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}g.stroke();requestAnimationFrame(draw)}draw();
 if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
