@@ -32,11 +32,18 @@ class MainActivity : ComponentActivity() {
     private val projectionLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == Activity.RESULT_OK && result.data != null) {
-                val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-                projection = manager.getMediaProjection(result.resultCode, result.data!!)
-                startAudioCapture()
+                try {
+                    val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+                    val grantedProjection = manager.getMediaProjection(result.resultCode, result.data!!)
+                    projection = grantedProjection
+                    startAudioCapture()
+                } catch (e: Exception) {
+                    try { projection?.stop() } catch (_: Exception) {}
+                    projection = null
+                    status("Não foi possível iniciar a captura de áudio: ${e.message ?: "erro do Android"}. O vídeo continua disponível.")
+                }
             } else {
-                status("Autorização de captura não concedida.")
+                status("Autorização de captura não concedida. O vídeo continua disponível.")
             }
         }
 
