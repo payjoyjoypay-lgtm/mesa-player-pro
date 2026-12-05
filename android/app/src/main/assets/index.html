@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Mesa Player Pro - Teste</title>
 <style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:20px;background:#10151d;color:#f3f6fa;font:16px Arial,sans-serif}
@@ -24,7 +25,7 @@ small{color:#9ba9ba}.note{font-size:13px;color:#aab5c4;line-height:1.5}
 <p class="note">Cole um link ou ID de vídeo. O conteúdo será reproduzido pelo player incorporado oficial.</p>
 <input id="videoId" placeholder="Link ou ID do vídeo do YouTube">
 <button onclick="loadVideo()">Abrir vídeo</button>
-<div class="video"><iframe id="player" title="YouTube player" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+<div class="video"><iframe id="player" title="YouTube player" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
 </section>
 <section class="panel">
 <strong>2. Testar captura do áudio</strong>
