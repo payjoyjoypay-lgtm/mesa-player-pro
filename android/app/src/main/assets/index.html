@@ -171,7 +171,7 @@ compressor=ctx.createDynamicsCompressor();compressor.threshold.value=0;compresso
 const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-6;limiter.knee.value=0;limiter.ratio.value=20;limiter.attack.value=.003;limiter.release.value=.12;
 delay=ctx.createDelay(1);delay.delayTime.value=.28;let fb=ctx.createGain();fb.gain.value=.22;wet=ctx.createGain();wet.gain.value=0;delay.connect(fb);fb.connect(delay);delay.connect(wet);
 convolver=ctx.createConvolver();let irLen=Math.floor(ctx.sampleRate*1.8),ir=ctx.createBuffer(2,irLen,ctx.sampleRate);for(let ch=0;ch<2;ch++){let data=ir.getChannelData(ch);for(let j=0;j<irLen;j++){const t=j/irLen;data[j]=(Math.random()*2-1)*Math.pow(1-t,3)*.35}}convolver.buffer=ir;
-reverbWet=ctx.createGain();reverbWet.gain.value=0;convolver.connect(reverbWet);
+reverbWet=ctx.createGain();reverbWet.gain.value=0;convolver.connect(reverbWet);sideWidth=ctx.createGain();
 source.connect(highpass);highpass.connect(filters[0]);filters.forEach((f,i)=>{if(i<filters.length-1)f.connect(filters[i+1])});filters[filters.length-1].connect(bass);bass.connect(compressor);
 // Rota estéreo direta e estável: evita a matriz manual de canais que pode zerar a saída em alguns WebViews.
 compressor.connect(limiter);
