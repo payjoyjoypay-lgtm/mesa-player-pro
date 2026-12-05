@@ -11,6 +11,8 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.media.audiofx.Equalizer
+import android.media.audiofx.BassBoost
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
@@ -18,6 +20,8 @@ import androidx.core.content.ContextCompat
 class MainActivity : ComponentActivity() {
     private lateinit var webView: WebView
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
+    private var globalEqualizer: Equalizer? = null
+    private var globalBassBoost: BassBoost? = null
 
     private val audioPicker =
         registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -108,6 +112,64 @@ class MainActivity : ComponentActivity() {
     }
 
     private inner class Bridge {
+        @android.webkit.JavascriptInterface
+        fun setGlobalEffectsEnabled(enabled: Boolean): Boolean {
+            return try {
+                synchronized(this@MainActivity) {
+                    if (enabled) {
+                        if (globalEqualizer == null) globalEqualizer = Equalizer(0, 0)
+                        if (globalBassBoost == null) globalBassBoost = BassBoost(0, 0)
+                        globalEqualizer?.enabled = true
+                        globalBassBoost?.enabled = true
+                    } else {
+                        globalEqualizer?.enabled = false
+                        globalBassBoost?.enabled = false
+                    }
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        fun setGlobalEqBand(frequencyHz: Int, gainDb: Float): Boolean {
+            return try {
+                synchronized(this@MainActivity) {
+                    val eq = globalEqualizer ?: return false
+                    val bands = eq.numberOfBands.toInt()
+                    if (bands <= 0) return false
+                    var nearest: Short = 0
+                    var distance = Int.MAX_VALUE
+                    for (i in 0 until bands) {
+                        val centerHz = eq.getCenterFreq(i.toShort()) / 1000
+                        val delta = kotlin.math.abs(centerHz - frequencyHz)
+                        if (delta < distance) { distance = delta; nearest = i.toShort() }
+                    }
+                    val range = eq.bandLevelRange
+                    val requested = (gainDb * 100f).toInt()
+                    eq.setBandLevel(nearest, requested.coerceIn(range[0].toInt(), range[1].toInt()).toShort())
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        @android.webkit.JavascriptInterface
+        fun setGlobalBassBoost(enabled: Boolean): Boolean {
+            return try {
+                synchronized(this@MainActivity) {
+                    val boost = globalBassBoost ?: return false
+                    boost.setStrength(if (enabled) 650 else 0)
+                    boost.enabled = enabled
+                }
+                true
+            } catch (_: Exception) {
+                false
+            }
+        }
+
         @android.webkit.JavascriptInterface fun requestCapture() {
             runOnUiThread {
                 if (ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO)
@@ -143,6 +205,10 @@ class MainActivity : ComponentActivity() {
         pendingFileCallback?.onReceiveValue(null)
         pendingFileCallback = null
         CaptureEvents.listener = null
+        try { globalEqualizer?.enabled = false; globalEqualizer?.release() } catch (_: Exception) {}
+        try { globalBassBoost?.enabled = false; globalBassBoost?.release() } catch (_: Exception) {}
+        globalEqualizer = null
+        globalBassBoost = null
         webView.destroy()
         super.onDestroy()
     }
