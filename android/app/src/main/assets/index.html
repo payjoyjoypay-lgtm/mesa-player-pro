@@ -200,9 +200,12 @@ function setupMediaActions(){
  const actions={play:()=>startLocalPlayback(),pause:()=>audio.pause(),previoustrack:()=>load(index-1),nexttrack:()=>load(index+1),seekbackward:()=>{audio.currentTime=Math.max(0,audio.currentTime-10)},seekforward:()=>{audio.currentTime=Math.min(audio.duration||Infinity,audio.currentTime+10)},seekto:d=>{if(Number.isFinite(d.seekTime))audio.currentTime=d.seekTime}};
  for(const [name,handler] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,handler)}catch(e){}}
 }
+let lastAudioRms=0,lastAudioDiag=0;
 function playbackDiagnostic(stage,detail=''){
  const el=$('#captureStatus');
- if(el)el.textContent='ÁUDIO • '+stage+(detail?' — '+detail:'')+' | tempo '+fmt(audio.currentTime)+' | '+(ctx?'AudioContext '+ctx.state:'AudioContext não iniciado');
+ const mediaState='media '+audio.readyState+'/4 • '+(audio.paused?'pausado':'tocando')+' • erro '+(audio.error?audio.error.code:'nenhum');
+ const signal='entrada RMS '+lastAudioRms.toFixed(4);
+ if(el)el.textContent='ÁUDIO • '+stage+(detail?' — '+detail:'')+' | '+mediaState+' | '+signal+' | tempo '+fmt(audio.currentTime)+' | '+(ctx?'AudioContext '+ctx.state:'AudioContext não iniciado');
 }
 function startLocalPlayback(){
  try{
@@ -336,7 +339,7 @@ function updateStudioLights(data){
  });
 }
 
-function draw(){let w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}g.clearRect(0,0,c.width,c.height);let lightData=null;if(inputAnalyser && !audio.paused){lightData=new Uint8Array(inputAnalyser.frequencyBinCount);inputAnalyser.getByteFrequencyData(lightData)}updateStudioLights(lightData);g.strokeStyle='#6fb6ee';g.lineWidth=2*dpr;g.beginPath();if(inputAnalyser&& !audio.paused){let a=lightData||new Uint8Array(inputAnalyser.frequencyBinCount);for(let x=0;x<w;x++){let v=a[Math.floor(x/w*a.length)]/255;let y=h-(v* h*.9+2);x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}else{for(let x=0;x<w;x++){let y=h/2+Math.sin(x*.045+Date.now()*.001)*2;x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}g.stroke();requestAnimationFrame(draw)}draw();
+function draw(){let w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}g.clearRect(0,0,c.width,c.height);let lightData=null;if(inputAnalyser && !audio.paused){lightData=new Uint8Array(inputAnalyser.frequencyBinCount);inputAnalyser.getByteFrequencyData(lightData);const wave=new Float32Array(inputAnalyser.fftSize);inputAnalyser.getFloatTimeDomainData(wave);let sum=0;for(let i=0;i<wave.length;i++)sum+=wave[i]*wave[i];lastAudioRms=Math.sqrt(sum/wave.length);if(Date.now()-lastAudioDiag>700){lastAudioDiag=Date.now();playbackDiagnostic(lastAudioRms>0.0005?'sinal recebido':'reprodução sem sinal detectável', 'RMS de entrada '+lastAudioRms.toFixed(4))}}else if(audio.paused){lastAudioRms=0}updateStudioLights(lightData);g.strokeStyle='#6fb6ee';g.lineWidth=2*dpr;g.beginPath();if(inputAnalyser&& !audio.paused){let a=lightData||new Uint8Array(inputAnalyser.frequencyBinCount);for(let x=0;x<w;x++){let v=a[Math.floor(x/w*a.length)]/255;let y=h-(v* h*.9+2);x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}else{for(let x=0;x<w;x++){let y=h/2+Math.sin(x*.045+Date.now()*.001)*2;x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}g.stroke();requestAnimationFrame(draw)}draw();
 if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
