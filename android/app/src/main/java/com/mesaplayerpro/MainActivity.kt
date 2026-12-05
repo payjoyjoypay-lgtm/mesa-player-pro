@@ -271,7 +271,8 @@ class MainActivity : ComponentActivity() {
                         val mime = cursor.getString(mimeCol) ?: ""
                         val isDirectory = mime == DocumentsContract.Document.MIME_TYPE_DIR
                         val isAudio = mime.startsWith("audio/") ||
-                            childName.matches(Regex("(?i).+\\\\.(mp3|wav|m4a|aac|ogg|flac|opus|wma)$"))
+                            listOf(".mp3", ".wav", ".m4a", ".aac", ".ogg", ".flac", ".opus", ".wma")
+                                .any { childName.endsWith(it, ignoreCase = true) }
                         found = isAudio || (isDirectory && folderContainsAudio(tree, childId, depth + 1))
                     }
                 }
