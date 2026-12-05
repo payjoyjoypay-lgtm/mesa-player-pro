@@ -2,53 +2,148 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101820">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Mesa Player Pro - Teste</title>
+<title>Mesa Player Pro</title>
+<link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;padding:20px;background:#10151d;color:#f3f6fa;font:16px Arial,sans-serif}
-h1{font-size:24px;margin:4px 0 8px}.sub{color:#aab5c4;font-size:14px;line-height:1.45}
-.panel{background:#1b2430;border:1px solid #344254;border-radius:16px;padding:16px;margin-top:16px}
-input{width:100%;padding:13px;border-radius:9px;border:1px solid #526276;background:#0d131b;color:white;font-size:16px}
-button{border:0;border-radius:10px;padding:13px 15px;font-weight:bold;font-size:15px;margin:10px 6px 0 0;background:#2387ee;color:white}
-button.secondary{background:#435164}.video{width:100%;aspect-ratio:16/9;margin-top:12px;background:#080b10;border-radius:10px;overflow:hidden}.video iframe{width:100%;height:100%;border:0}
-.status{padding:12px;border-radius:9px;background:#0d131b;color:#cbd7e5;margin-top:12px;font-size:14px;min-height:44px}
-.meter{height:18px;background:#0b1017;border-radius:20px;overflow:hidden;margin:8px 0 14px}.fill{height:100%;width:0;background:linear-gradient(90deg,#16b86a,#d5d52a,#ed5b48);transition:width .08s}
-small{color:#9ba9ba}.note{font-size:13px;color:#aab5c4;line-height:1.5}
+:root{color-scheme:dark;--bg:#080e14;--panel:#18222e;--panel2:#202d3b;--line:#344454;--blue:#9bcaff;--text:#e8f0f8;--muted:#98a8b8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% 0,#0c3035 0,#080e14 48%);color:var(--text);font:14px system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh;padding:18px 12px 30px}
+.app{max-width:760px;margin:0 auto;background:linear-gradient(145deg,#19232e,#121a23);border:1px solid #394654;border-radius:22px;overflow:hidden;box-shadow:0 18px 55px #0009}
+header{padding:18px 18px 14px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}
+.kicker{font-size:10px;letter-spacing:1.5px;color:var(--muted);font-weight:800}.kicker span{color:var(--blue);margin-left:12px}
+h1{font-size:25px;margin:3px 0 0;letter-spacing:-.6px}.iconbtn{background:#263443;border:1px solid #435364;color:#e7f1fc;border-radius:13px;width:48px;height:48px;font-size:21px}
+main{padding:14px;display:grid;gap:13px}.notice{background:#243449;border:1px solid #4b6077;border-radius:14px;padding:12px;display:flex;align-items:center;justify-content:space-between;gap:10px;color:#c7d6e6}
+button,.filelabel{cursor:pointer;border:1px solid #45586c;background:#263545;color:#e9f3ff;border-radius:11px;padding:11px 13px;font-weight:700}
+button:active,.filelabel:active{transform:scale(.98)}button.primary{background:#9bcaff;color:#102033;border-color:#9bcaff}
+button.active{background:#285675;border-color:#5ca6dc}
+input[type=file]{display:none}.filelabel{display:inline-block}
+.signal{background:#0c141d;border:1px solid #354452;border-radius:14px;padding:11px 12px 8px;min-height:112px}
+.signalhead{display:flex;justify-content:space-between;color:#aab9c8;font-size:10px;font-weight:800;letter-spacing:1px}
+canvas{width:100%;height:65px;display:block}.freq{display:flex;justify-content:space-between;color:#8797a7;font-size:10px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.small{font-size:11px;color:var(--muted)}.blue{color:var(--blue)}
+.mixer{display:grid;grid-template-columns:minmax(0,1fr) 78px;gap:11px}
+.bands{background:#101820;border:1px solid #354452;border-radius:16px;padding:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.band{min-width:0;text-align:center;padding:7px 2px;border-right:1px solid #202c37}.band:nth-child(2n){border-right:0}
+.band strong{display:block;font-size:13px}.band small{color:var(--muted);display:block;margin:2px 0 7px}
+.dial{width:66px;height:66px;border-radius:50%;margin:0 auto 7px;border:2px solid #77818b;background:radial-gradient(circle at 35% 28%,#7d858d 0,#30363d 24%,#090d12 68%,#5b626a 73%,#14191e 82%);box-shadow:0 4px 9px #000b,inset 0 1px 5px #ffffff55;position:relative;display:grid;place-items:center}
+.dial:after{content:"";position:absolute;width:2px;height:22px;background:#b6d9ff;top:5px;left:calc(50% - 1px);transform-origin:1px 28px;transform:rotate(var(--angle,0deg));border-radius:3px}
+.band input{width:100%;accent-color:#9bcaff}.db{font-variant-numeric:tabular-nums;color:#d8e3ee}
+.master{background:#263545;border:1px solid #405267;border-radius:15px;padding:10px 7px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px}
+.master input{writing-mode:vertical-lr;direction:rtl;appearance:slider-vertical;width:30px;height:300px;accent-color:#b5d9ff}
+.master output{background:#172331;padding:8px;border-radius:8px;width:100%;font-weight:700}
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}.presets button{padding:11px 3px;font-size:12px}
+.transport{background:#0e1720;border:1px solid #354452;border-radius:14px;padding:12px;display:grid;gap:10px}
+.track{display:flex;align-items:center;gap:10px;min-width:0}.cover{width:48px;height:48px;flex:none;border-radius:10px;background:linear-gradient(135deg,#244e5a,#152331);display:grid;place-items:center;font-size:22px}
+.trackinfo{min-width:0;flex:1}.trackinfo b,.trackinfo span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.trackinfo span{font-size:11px;color:var(--muted)}
+.controls{display:flex;align-items:center;justify-content:center;gap:12px}.play{width:48px;height:44px;border-radius:50%;font-size:18px;background:#9bcaff;color:#102033;border:0}
+input[type=range]{accent-color:#9bcaff}.seek{width:100%}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px 0}.tabs button{padding:13px;font-size:13px;border-radius:12px}.page{display:none}.page.active{display:grid;gap:13px}.libraryhead{display:flex;flex-wrap:wrap;gap:8px}.libraryhead button,.libraryhead .filelabel{flex:1;text-align:center;min-width:130px}.libraryhint{font-size:12px;line-height:1.5;color:var(--muted);background:#101820;border:1px solid #354452;border-radius:12px;padding:11px}.playlist{display:grid;gap:6px}.playlist button{width:100%;text-align:left;display:flex;gap:8px;align-items:center;overflow:hidden}.playlist button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.playlist button small{margin-left:auto;color:var(--muted);flex:none}
+.ytbox{background:#101820;border:1px solid #354452;border-radius:14px;padding:12px;display:grid;gap:9px}.ytbox input{width:100%;min-width:0;padding:12px;border-radius:10px;border:1px solid #45586c;background:#0b121a;color:var(--text)}.ytframe{width:100%;aspect-ratio:16/9;background:#05080c;border-radius:10px;overflow:hidden}.ytframe iframe{width:100%;height:100%;border:0}.meter{height:12px;background:#080e14;border-radius:20px;overflow:hidden;margin:5px 0 9px}.meterfill{height:100%;width:0;background:linear-gradient(90deg,#16b86a,#d5d52a,#ed5b48);transition:width .08s}.capture-status{font-size:12px;color:var(--muted);padding:8px;background:#0b121a;border-radius:9px}.effects{border:1px solid #354452;border-radius:14px;padding:12px;background:#101820}.effects h2{font-size:13px;margin:0 0 10px}.effectgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.effectgrid button{font-size:11px;padding:10px 3px}
+footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#8293a3;font-size:9px;letter-spacing:.7px}
+@media(max-width:390px){body{padding:8px 5px}.mixer{grid-template-columns:minmax(0,1fr) 65px}.master input{height:270px}.dial{width:58px;height:58px}.presets button{font-size:11px}}
 </style>
 </head>
 <body>
-<h1>Mesa Player Pro</h1>
-<div class="sub">Protótipo Android • teste de captura de áudio</div>
-<section class="panel">
-<strong>1. Abrir vídeo do YouTube</strong>
-<p class="note">Cole um link ou ID de vídeo. O conteúdo será reproduzido pelo player incorporado oficial.</p>
-<input id="videoId" placeholder="Link ou ID do vídeo do YouTube">
-<button onclick="loadVideo()">Abrir vídeo</button>
-<div class="video"><iframe id="player" title="YouTube player" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+<div class="app">
+<header><div><div class="kicker">REPERTÓRIO <span>EQ / 06</span></div><h1>Mesa Player Pro</h1></div><button class="iconbtn" id="bypass" aria-label="Ligar ou desligar processamento">⏻</button></header>
+<div class="tabs"><button class="active" id="tabMixer">🎚️ Mesa de som</button><button id="tabMusic">♫ Músicas</button></div>
+<main>
+<section class="page active" id="mixerPage">
+<section class="signal"><div class="signalhead"><span>ANÁLISE DO SINAL</span><span id="state">SOM ORIGINAL</span></div><canvas id="scope"></canvas><div class="freq"><span>60</span><span>170</span><span>350</span><span>1k</span><span>3.5k</span><span>10k Hz</span></div></section>
+<div class="row"><b>6 BANDAS <span class="blue" id="presetName">Neutro</span></b><span class="small">−12 / +12 dB</span></div>
+<div class="mixer">
+<section class="bands" id="bands"></section>
+<aside class="master"><b style="font-size:11px">VOLUME</b><span class="small">Geral</span><input id="volume" type="range" min="0" max="100" value="80"><output id="volumeVal">80%</output></aside>
+</div>
+<div class="presets"><button id="reset">↻ Zerar</button><button id="grave">Grave +</button><button id="voz">Voz</button><button id="brilho">Brilho</button></div>
+<section class="effects"><h2>PROCESSAMENTO DE ÁUDIO</h2><div class="effectgrid">
+<button data-fx="reverb">Reverb: OFF</button><button data-fx="echo">Eco: OFF</button><button data-fx="bass">Bass Boost: OFF</button><button data-fx="virtual">Virtualizador: OFF</button><button data-fx="compressor">Compressor: OFF</button><button id="fxreset">Limpar efeitos</button>
+</div><p class="small">Os efeitos são aplicados à música tocada dentro deste player.</p></section>
 </section>
-<section class="panel">
-<strong>2. Testar captura do áudio</strong>
-<p class="note">Com o vídeo tocando, autorize a captura na janela do Android. O aplicativo não usa o microfone para medir este sinal.</p>
-<button onclick="startCapture()">Autorizar e medir áudio</button>
-<button class="secondary" onclick="stopCapture()">Parar</button>
-<div id="status" class="status">Aguardando autorização.</div>
-<p><small>Nível RMS</small></p><div class="meter"><div id="rms" class="fill"></div></div>
-<p><small>Pico</small></p><div class="meter"><div id="peak" class="fill"></div></div>
-<div class="note">Se os medidores permanecerem zerados, o YouTube/WebView pode não permitir a captura neste aparelho. Isso não significa que o vídeo deixou de tocar.</div>
+<section class="page" id="musicPage">
+<div class="libraryhint">Escolha músicas armazenadas no celular ou selecione uma pasta inteira. Os arquivos ficam no aparelho; nada é enviado para a internet.</div>
+<section class="ytbox">
+<div class="row"><b>YOUTUBE • PLAYER OFICIAL</b><span class="small">Reprodução online</span></div>
+<p class="small">Cole o link ou ID de um vídeo. O YouTube toca no próprio aplicativo; os medidores mostram o áudio capturado quando o Android permitir.</p>
+<div class="row"><input id="videoId" placeholder="Link ou ID do YouTube" aria-label="Link ou ID do YouTube"><button class="primary" id="openYoutube">Abrir</button></div>
+<div class="ytframe"><iframe id="ytPlayer" title="YouTube player" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+<div class="row"><b>CAPTURA DE ÁUDIO</b><span class="small">Som do dispositivo</span></div>
+<div class="row"><button class="primary" id="startCapture">Autorizar e medir</button><button id="stopCapture">Parar</button></div>
+<div id="captureStatus" class="capture-status">Aguardando autorização.</div>
+<div class="small">Nível RMS</div><div class="meter"><div id="captureRms" class="meterfill"></div></div>
+<div class="small">Pico</div><div class="meter"><div id="capturePeak" class="meterfill"></div></div>
+<p class="small">A captura é apenas para medição. Os efeitos da mesa são aplicados às músicas locais selecionadas acima; o áudio do YouTube não é alterado.</p>
 </section>
+<div class="libraryhead"><label class="filelabel primary" for="files">＋ Escolher músicas</label><input id="files" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" multiple><label class="filelabel" for="folderFiles">📁 Selecionar pasta</label><input id="folderFiles" type="file" accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac" webkitdirectory directory multiple></div>
+<section class="transport">
+<div class="track"><div class="cover">♫</div><div class="trackinfo"><b id="trackTitle">Nenhuma música selecionada</b><span id="trackArtist">Adicione arquivos de áudio para começar</span></div></div>
+<input class="seek" id="seek" type="range" min="0" max="1000" value="0">
+<div class="row small"><span id="current">0:00</span><span id="duration">0:00</span></div>
+<div class="controls"><button id="prev">⏮</button><button class="play" id="play">▶</button><button id="next">⏭</button></div>
+<audio id="audio" preload="metadata"></audio>
+<div><div class="row"><b>LISTA DE MÚSICAS</b><span class="small" id="songCount">0 faixas</span></div><div id="playlist" class="playlist small">Adicione músicas para montar sua lista.</div></div>
+</section>
+</section>
+</main>
+<footer><span>PLAYER + MESA DIGITAL</span><span>PROCESSAMENTO LOCAL</span></footer>
+</div>
 <script>
-function extractId(value){
- const v=value.trim(); if(/^[\w-]{11}$/.test(v)) return v;
- try{const u=new URL(v); if(u.hostname.includes('youtu.be')) return u.pathname.slice(1,12);
- const id=u.searchParams.get('v'); if(id) return id;
- const parts=u.pathname.split('/'); const i=parts.findIndex(x=>x==='embed'||x==='shorts'); return i>=0?parts[i+1]:'';}catch(e){return '';}
+const $=s=>document.querySelector(s), names=['Grave','Médio-grave','Médio','Voz','Voz-agudo','Agudo'], freqs=[60,170,350,1000,3500,10000];
+const bands=$('#bands'); let vals=[0,0,0,0,0,0], files=[], index=0, ctx, source, filters=[], analyser, master, delay, wet, dry, convolver, compressor, bass, stereo, enabled=true, fx={reverb:false,echo:false,bass:false,virtual:false,compressor:false};
+function buildBands(){bands.innerHTML='';names.forEach((n,i)=>{let d=document.createElement('div');d.className='band';d.innerHTML=`<strong>${n}</strong><small>${freqs[i]>=1000?(freqs[i]/1000)+' kHz':freqs[i]+' Hz'}</small><div class="dial" id="dial${i}"></div><input aria-label="${n}" type="range" min="-12" max="12" step=".5" value="0" id="eq${i}"><div class="db"><span id="val${i}">0.0</span> dB</div>`;bands.append(d);d.querySelector('input').addEventListener('input',e=>{vals[i]=+e.target.value;$('#val'+i).textContent=vals[i].toFixed(1);updateDial(i);applyEQ();$('#presetName').textContent='Personalizado'});});}
+function updateDial(i){$('#dial'+i).style.setProperty('--angle',(vals[i]/12*135)+'deg')}
+function setupAudio(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();source=ctx.createMediaElementSource($('#audio'));filters=freqs.map((f,i)=>{let n=ctx.createBiquadFilter();n.type=i===0?'lowshelf':i===5?'highshelf':'peaking';n.frequency.value=f;n.Q.value= i===0||i===5?0.7:1;return n});
+master=ctx.createGain();master.gain.value=.8;analyser=ctx.createAnalyser();analyser.fftSize=1024;
+bass=ctx.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=90;bass.gain.value=0;
+compressor=ctx.createDynamicsCompressor();compressor.threshold.value=-24;compressor.ratio.value=3;
+delay=ctx.createDelay(1);delay.delayTime.value=.28;let fb=ctx.createGain();fb.gain.value=.22;wet=ctx.createGain();wet.gain.value=0;delay.connect(fb);fb.connect(delay);delay.connect(wet);convolver=ctx.createConvolver();let irLen=ctx.sampleRate*1.6,ir=ctx.createBuffer(2,irLen,ctx.sampleRate);for(let ch=0;ch<2;ch++){let data=ir.getChannelData(ch);for(let j=0;j<irLen;j++)data[j]=(Math.random()*2-1)*Math.pow(1-j/irLen,2.5)}convolver.buffer=ir;reverbWet=ctx.createGain();reverbWet.gain.value=0;
+stereo=ctx.createStereoPanner();stereo.pan.value=0;
+let chain=[...filters,bass,compressor,stereo,analyser,master,ctx.destination];source.connect(filters[0]);filters.forEach((f,i)=>{if(i<filters.length-1)f.connect(filters[i+1])});filters.at(-1).connect(bass);bass.connect(compressor);compressor.connect(stereo);compressor.connect(delay);wet.connect(stereo);compressor.connect(convolver);convolver.connect(reverbWet);reverbWet.connect(stereo);stereo.connect(analyser);analyser.connect(master);master.connect(ctx.destination);
+$('#audio').addEventListener('play',()=>ctx.resume());}
+function applyEQ(){if(!ctx)return;filters.forEach((f,i)=>f.gain.setTargetAtTime(enabled?vals[i]:0,ctx.currentTime,.02))}
+function applyFX(){if(!ctx)return;bass.gain.setTargetAtTime(fx.bass?7:0,ctx.currentTime,.04);wet.gain.setTargetAtTime(fx.echo?0.3:0,ctx.currentTime,.04);reverbWet.gain.setTargetAtTime(fx.reverb?0.24:0,ctx.currentTime,.04);compressor.ratio.setTargetAtTime(fx.compressor?5:1,ctx.currentTime,.04);compressor.threshold.setTargetAtTime(fx.compressor?-24:0,ctx.currentTime,.04);stereo.pan.setTargetAtTime(fx.virtual?0.25:0,ctx.currentTime,.04);$('#state').textContent=enabled?'PROCESSANDO':'BYPASS'}
+function toggleFx(k){fx[k]=!fx[k];$(`[data-fx="${k}"]`).textContent=({reverb:'Reverb',echo:'Eco',bass:'Bass Boost',virtual:'Virtualizador',compressor:'Compressor'}[k])+': '+(fx[k]?'ON':'OFF');applyFX()}
+document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>toggleFx(b.dataset.fx));
+$('#fxreset').onclick=()=>{Object.keys(fx).forEach(k=>fx[k]=false);document.querySelectorAll('[data-fx]').forEach(b=>b.textContent=({reverb:'Reverb',echo:'Eco',bass:'Bass Boost',virtual:'Virtualizador',compressor:'Compressor'}[b.dataset.fx])+': OFF');applyFX()};
+function preset(a,n){vals=a.slice();vals.forEach((v,i)=>{$('#eq'+i).value=v;$('#val'+i).textContent=v.toFixed(1);updateDial(i)});$('#presetName').textContent=n;applyEQ()}
+$('#reset').onclick=()=>preset([0,0,0,0,0,0],'Neutro');$('#grave').onclick=()=>preset([7,5,2,0,0,0],'Grave +');$('#voz').onclick=()=>preset([-2,0,2,5,3,0],'Voz');$('#brilho').onclick=()=>preset([-1,0,0,1,4,6],'Brilho');
+$('#volume').oninput=e=>{let v=+e.target.value;$('#volumeVal').textContent=v+'%';if(ctx)master.gain.setTargetAtTime(v/100,ctx.currentTime,.03)};
+$('#bypass').onclick=()=>{enabled=!enabled;$('#bypass').classList.toggle('active',enabled);$('#bypass').textContent=enabled?'⏻':'⏼';applyEQ();applyFX()};
+const audio=$('#audio');function fmt(t){if(!isFinite(t))return'0:00';return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function updateMediaSession(){
+ if(!('mediaSession' in navigator)||!files.length)return;
+ const title=files[index].name.replace(/\.[^.]+$/,'');
+ try{navigator.mediaSession.metadata=new MediaMetadata({title,artist:'Mesa Player Pro',album:'Reprodução local'});}catch(e){}
+ navigator.mediaSession.playbackState=audio.paused?'paused':'playing';
 }
-function loadVideo(){const id=extractId(document.getElementById('videoId').value);if(!id){setCaptureStatus('Link ou ID inválido.');return;}document.getElementById('player').src='https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0';}
-function startCapture(){if(window.MesaNative)MesaNative.requestCapture();else setCaptureStatus('Ponte Android indisponível.');}
-function stopCapture(){if(window.MesaNative)MesaNative.stopCapture();}
-function setCaptureStatus(s){document.getElementById('status').textContent=s;}
-function updateAudioMeter(rms,peak){document.getElementById('rms').style.width=Math.min(100,rms*500)+'%';document.getElementById('peak').style.width=Math.min(100,peak*100)+'%';}
-function resetAudioMeter(){updateAudioMeter(0,0);}
+function setupMediaActions(){
+ if(!('mediaSession' in navigator))return;
+ const actions={play:()=>{setupAudio();audio.play().catch(()=>{})},pause:()=>audio.pause(),previoustrack:()=>load(index-1),nexttrack:()=>load(index+1),seekbackward:()=>{audio.currentTime=Math.max(0,audio.currentTime-10)},seekforward:()=>{audio.currentTime=Math.min(audio.duration||Infinity,audio.currentTime+10)},seekto:d=>{if(Number.isFinite(d.seekTime))audio.currentTime=d.seekTime}};
+ for(const [name,handler] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,handler)}catch(e){}}
+}
+function load(i){if(!files.length)return;index=(i+files.length)%files.length;audio.src=URL.createObjectURL(files[index]);$('#trackTitle').textContent=files[index].name.replace(/\.[^.]+$/,'');$('#trackArtist').textContent='Arquivo local • faixa '+(index+1)+' de '+files.length;audio.load();setupAudio();updateMediaSession();audio.play().then(()=>$('#play').textContent='Ⅱ').catch(()=>$('#play').textContent='▶');renderList()}
+function renderList(){const list=$('#playlist');list.innerHTML='';$('#songCount').textContent=files.length+' faixa'+(files.length===1?'':'s');if(!files.length){list.textContent='Adicione músicas para montar sua lista.';return}files.forEach((f,i)=>{const b=document.createElement('button');b.type='button';b.className=i===index?'active':'';const icon=document.createElement('span');icon.textContent=i===index?'▶':'♫';const name=document.createElement('span');name.textContent=f.name;const num=document.createElement('small');num.textContent=String(i+1);b.append(icon,name,num);b.onclick=()=>load(i);list.append(b)})}
+function addFiles(fileList){const audioFiles=Array.from(fileList||[]).filter(f=>f.type.startsWith('audio/')||/\.(mp3|wav|m4a|aac|ogg|flac|opus|wma)$/i.test(f.name));if(!audioFiles.length)return;const inicio=files.length;files.push(...audioFiles);if(inicio===0)load(0);else renderList()}
+$('#files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('#folderFiles').onchange=e=>{addFiles(e.target.files);e.target.value=''};
+$('#play').onclick=()=>{if(!files.length){$('#files').click();return}setupAudio();if(audio.paused)audio.play();else audio.pause()};
+audio.onplay=()=>{$('#play').textContent='Ⅱ';updateMediaSession()};audio.onpause=()=>{$('#play').textContent='▶';updateMediaSession()};audio.onended=()=>load(index+1);
+$('#prev').onclick=()=>load(index-1);$('#next').onclick=()=>load(index+1);
+audio.ontimeupdate=()=>{$('#current').textContent=fmt(audio.currentTime);$('#duration').textContent=fmt(audio.duration);if(isFinite(audio.duration))$('#seek').value=audio.currentTime/audio.duration*1000};
+$('#seek').oninput=e=>{if(isFinite(audio.duration))audio.currentTime=audio.duration*(+e.target.value/1000)};
+$('#tabMixer').onclick=()=>{$('#mixerPage').classList.add('active');$('#musicPage').classList.remove('active');$('#tabMixer').classList.add('active');$('#tabMusic').classList.remove('active')};$('#tabMusic').onclick=()=>{$('#musicPage').classList.add('active');$('#mixerPage').classList.remove('active');$('#tabMusic').classList.add('active');$('#tabMixer').classList.remove('active')};
+function extractYoutubeId(value){const v=(value||'').trim();if(/^[\\w-]{11}$/.test(v))return v;try{const u=new URL(v);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1,12);const id=u.searchParams.get('v');if(id)return id;const p=u.pathname.split('/');const i=p.findIndex(x=>x==='embed'||x==='shorts');return i>=0?p[i+1]:''}catch(e){return ''}}
+function openYoutube(){const id=extractYoutubeId($('#videoId').value);if(!id){$('#captureStatus').textContent='Link ou ID inválido.';return}$('#ytPlayer').src='https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0'}
+$('#openYoutube').onclick=openYoutube;
+$('#startCapture').onclick=()=>{if(window.MesaNative)window.MesaNative.requestCapture();else setCaptureStatus('Ponte Android indisponível.')};
+$('#stopCapture').onclick=()=>{if(window.MesaNative)window.MesaNative.stopCapture()};
+window.setCaptureStatus=function(s){const el=$('#captureStatus');if(el)el.textContent=s};
+window.updateAudioMeter=function(rms,peak){const r=$('#captureRms'),p=$('#capturePeak');if(r)r.style.width=Math.min(100,Math.max(0,rms*500))+'%';if(p)p.style.width=Math.min(100,Math.max(0,peak*100))+'%'};
+window.resetAudioMeter=function(){window.updateAudioMeter(0,0)};
+buildBands();setupMediaActions();renderList();$('#bypass').classList.add('active');
+const c=$('#scope'),g=c.getContext('2d');function draw(){let w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}g.clearRect(0,0,c.width,c.height);g.strokeStyle='#6fb6ee';g.lineWidth=2*dpr;g.beginPath();if(analyser&& !audio.paused){let a=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(a);for(let x=0;x<w;x++){let v=a[Math.floor(x/w*a.length)]/255;let y=h-(v* h*.9+2);x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}else{for(let x=0;x<w;x++){let y=h/2+Math.sin(x*.045+Date.now()*.001)*2;x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}g.stroke();requestAnimationFrame(draw)}draw();
+if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
