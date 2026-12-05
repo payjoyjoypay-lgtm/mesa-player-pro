@@ -66,10 +66,10 @@ footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#829
 
 <section class="folderbrowser">
  <div class="row"><b>Pastas</b><span class="small" id="folderCount">Armazenamento</span></div>
- <div class="foldertoolbar"><button class="primary" id="chooseRoot">📁 Armazenamento interno</button><button id="folderBack" disabled>← Voltar</button><button id="playFolder">▶ Reproduzir pasta</button></div>
+ <div class="foldertoolbar"><button class="primary" id="chooseRoot">📁 Atualizar biblioteca</button><button id="folderBack" disabled>← Voltar</button><button id="playFolder">▶ Reproduzir pasta</button></div>
  <div class="folderpath" id="folderPath">Nenhuma pasta selecionada</div>
- <div class="folderlist" id="folderList"><div class="folderempty">Toque em “Escolher pasta principal” para começar.</div></div>
- <div class="small">A autorização fica salva no aparelho. Suas músicas não são enviadas para a internet.</div>
+ <div class="folderlist" id="folderList"><div class="folderempty">Toque em “Atualizar biblioteca” para localizar suas músicas.</div></div>
+ <div class="small">Busca automaticamente as músicas do armazenamento interno. Seus arquivos permanecem no aparelho.</div>
 </section>
 <section class="ytbox">
 <div class="row"><b>YOUTUBE • PLAYER OFICIAL</b><span class="small">Reprodução online</span></div>
@@ -149,57 +149,66 @@ function renderList(){const list=$('#playlist');list.innerHTML='';$('#songCount'
 function addFiles(fileList){const audioFiles=Array.from(fileList||[]).filter(f=>f.type.startsWith('audio/')||/\.(mp3|wav|m4a|aac|ogg|flac|opus|wma)$/i.test(f.name));if(!audioFiles.length)return;const inicio=files.length;files.push(...audioFiles);if(inicio===0)load(0);else renderList()}
 $('#files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
 $('#folderFiles').onchange=e=>{addFiles(e.target.files);e.target.value=''};
-function musicFolderReady(){
- if(!window.MesaNative||!MesaNative.hasMusicFolder())return;
- folderStack=[];currentFolderId='';currentFolderName=MesaNative.musicRootName()||'Músicas';
- openMusicFolder('',currentFolderName,false);
+let musicLibrary=[], virtualFolderStack=[];
+function musicLibraryReady(raw){
+ try{musicLibrary=JSON.parse(raw||'[]')}catch(e){musicLibrary=[]}
+ virtualFolderStack=[];
+ renderVirtualFolder();
 }
-function openMusicFolder(id,name,push=true){
- if(!window.MesaNative){$('#folderList').innerHTML='<div class="folderempty">Navegação de pastas disponível no aplicativo Android.</div>';return}
- if(push)folderStack.push({id:currentFolderId,name:currentFolderName});
- currentFolderId=id||'';currentFolderName=name||'Pasta';
- $('#folderPath').textContent=[...folderStack.map(x=>x.name),currentFolderName].join('  ›  ');
- $('#folderBack').disabled=folderStack.length===0;
- let items=[];try{items=JSON.parse(MesaNative.listMusicFolder(currentFolderId)||'[]')}catch(e){}
- currentFolderItems=items;
- const folders=items.filter(x=>x.directory), tracks=items.filter(x=>!x.directory);
- $('#folderCount').textContent=folders.length+' pastas • '+tracks.length+' músicas';
- const list=$('#folderList');list.innerHTML='';
- if(!items.length){list.innerHTML='<div class="folderempty">Esta pasta ainda não contém músicas ou subpastas compatíveis.</div>';files=[];renderList();return}
- items.forEach(item=>{
-  const b=document.createElement('button');b.type='button';b.className='folderitem';
-  const ico=document.createElement('span');ico.className='foldericon';ico.textContent=item.directory?'📁':'♫';
-  const label=document.createElement('span');label.className='foldername';label.textContent=item.name;
-  const hint=document.createElement('small');hint.textContent=item.directory?'Abrir pasta':'Tocar';
-  b.append(ico,label,hint);
-  b.onclick=()=>{if(item.directory)openMusicFolder(item.id,item.name,true);else playFolderTrack(item)};
-  list.append(b);
+function renderVirtualFolder(){
+ const parts=virtualFolderStack.slice(), prefix=parts.join('/');
+ $('#folderPath').textContent='Armazenamento interno'+(parts.length?'  ›  '+parts.join('  ›  '):'');
+ $('#folderBack').disabled=!parts.length;
+ const directFolders=new Set(), directTracks=[];
+ musicLibrary.forEach(track=>{
+  const seg=String(track.path||'').split('/').filter(Boolean);
+  if(seg.length<parts.length||!parts.every((p,i)=>seg[i]===p))return;
+  if(seg.length===parts.length){directTracks.push(track);return}
+  directFolders.add(seg[parts.length]);
  });
- files=tracks;renderList();
+ const folders=Array.from(directFolders).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+ $('#folderCount').textContent=folders.length+' pastas • '+directTracks.length+' músicas';
+ const list=$('#folderList');list.innerHTML='';
+ if(!folders.length&&!directTracks.length){
+  list.innerHTML='<div class="folderempty">Nenhuma música encontrada nesta pasta.</div>';
+  files=[];renderList();return;
+ }
+ folders.forEach(name=>{
+  const b=document.createElement('button');b.type='button';b.className='folderitem';
+  const ico=document.createElement('span');ico.className='foldericon';ico.textContent='📁';
+  const label=document.createElement('span');label.className='foldername';label.textContent=name;
+  const hint=document.createElement('small');hint.textContent='Abrir pasta';
+  b.append(ico,label,hint);b.onclick=()=>{virtualFolderStack.push(name);renderVirtualFolder()};list.append(b);
+ });
+ directTracks.forEach(track=>{
+  const b=document.createElement('button');b.type='button';b.className='folderitem';
+  const ico=document.createElement('span');ico.className='foldericon';ico.textContent='♫';
+  const label=document.createElement('span');label.className='foldername';label.textContent=track.name;
+  const hint=document.createElement('small');hint.textContent='Tocar';
+  b.append(ico,label,hint);b.onclick=()=>playLibraryTrack(track);list.append(b);
+ });
+ files=directTracks;renderList();
 }
-function playFolderTrack(item){
- const tracks=currentFolderItems.filter(x=>!x.directory);
- files=tracks;index=Math.max(0,tracks.findIndex(x=>x.id===item.id));load(index);
+function playLibraryTrack(track){
+ const scoped=musicLibrary.filter(x=>String(x.path||'')===String(track.path||''));
+ files=scoped;index=Math.max(0,files.findIndex(x=>x.uri===track.uri));load(index);
 }
-function goBackFolder(){
- if(!folderStack.length)return;
- const parent=folderStack.pop();openMusicFolder(parent.id,parent.name,false);
-}
-function collectFolderTracks(folderId,output,depth=0){
- if(depth>8||!window.MesaNative)return;
- let entries=[];try{entries=JSON.parse(MesaNative.listMusicFolder(folderId||'')||'[]')}catch(e){}
- entries.forEach(item=>{if(item.directory)collectFolderTracks(item.id,output,depth+1);else output.push(item)});
+function goBackFolder(){if(virtualFolderStack.length){virtualFolderStack.pop();renderVirtualFolder()}}
+function collectVirtualTracks(parts,output){
+ musicLibrary.forEach(track=>{
+  const seg=String(track.path||'').split('/').filter(Boolean);
+  if(parts.every((p,i)=>seg[i]===p))output.push(track);
+ });
 }
 function playCurrentFolder(){
- const tracks=[];collectFolderTracks(currentFolderId,tracks);
+ const tracks=[];collectVirtualTracks(virtualFolderStack,tracks);
  if(!tracks.length){$('#folderPath').textContent+=' • Nenhuma música nesta pasta';return}
  files=tracks;load(0);
 }
-$('#chooseRoot').onclick=()=>{if(window.MesaNative)MesaNative.chooseMusicFolder();else $('#folderPath').textContent='Use o aplicativo Android para escolher a pasta.'};
+$('#chooseRoot').onclick=()=>{if(window.MesaNative&&MesaNative.scanMusicLibrary)MesaNative.scanMusicLibrary();else $('#folderPath').textContent='Biblioteca automática disponível no aplicativo Android.'};
 $('#folderBack').onclick=goBackFolder;
 $('#playFolder').onclick=playCurrentFolder;
-if(window.MesaNative&&MesaNative.hasMusicFolder())musicFolderReady();
-
+if(window.MesaNative&&MesaNative.scanMusicLibrary)MesaNative.scanMusicLibrary();
 $('#play').onclick=()=>{if(!files.length){$('#folderList').scrollIntoView({behavior:'smooth',block:'center'});return}setupAudio();if(audio.paused)audio.play();else audio.pause()};
 audio.onplay=()=>{if(ctx)ctx.resume().catch(()=>{});$('#play').textContent='Ⅱ';updateMediaSession()};audio.onpause=()=>{$('#play').textContent='▶';updateMediaSession()};audio.onended=()=>load(index+1);
 $('#prev').onclick=()=>load(index-1);$('#next').onclick=()=>load(index+1);
