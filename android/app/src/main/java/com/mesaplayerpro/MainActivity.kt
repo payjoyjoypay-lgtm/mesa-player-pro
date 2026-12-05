@@ -335,7 +335,9 @@ class MainActivity : ComponentActivity() {
                     MediaStore.Audio.Media.RELATIVE_PATH,
                     MediaStore.Audio.Media.MIME_TYPE
                 )
-                val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+                // Do not rely on IS_MUSIC: many Android/OEM media scanners leave it unset.
+                // Query the audio collection and let MediaStore return indexed audio files.
+                val selection: String? = null
                 contentResolver.query(collection, projection, selection, null,
                     "${MediaStore.Audio.Media.RELATIVE_PATH} ASC, ${MediaStore.Audio.Media.DISPLAY_NAME} COLLATE NOCASE ASC"
                 )?.use { cursor ->
