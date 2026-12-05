@@ -55,7 +55,11 @@ class MainActivity : ComponentActivity() {
         webView.webViewClient = WebViewClient()
         webView.addJavascriptInterface(Bridge(), "MesaNative")
         setContentView(webView)
-        webView.loadUrl("file:///android_asset/index.html")
+        val html = assets.open("index.html").bufferedReader(Charsets.UTF_8).use { it.readText() }
+        // YouTube requires a valid Referer for embedded playback inside Android WebView.
+        webView.loadDataWithBaseURL(
+            "https://com.mesaplayerpro/", html, "text/html", "UTF-8", null
+        )
     }
 
     private inner class Bridge {
