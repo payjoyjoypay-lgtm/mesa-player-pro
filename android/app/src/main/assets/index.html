@@ -160,10 +160,10 @@ footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#688
 </div>
 <script>
 const $=s=>document.querySelector(s), names=['Grave','Médio-grave','Médio','Voz','Voz-agudo','Agudo'], freqs=[60,170,350,1000,3500,10000];
-const bands=$('#bands'); let vals=[0,0,0,0,0,0], files=[], index=0, folderStack=[], currentFolderId='', currentFolderName='', currentFolderItems=[], ctx, source, filters=[], analyser, master, delay, wet, convolver, compressor, bass, splitter, merger, sideWidth, enabled=true, fx={reverb:false,echo:false,bass:false,virtual:false,compressor:false};
+const bands=$('#bands'); let vals=[0,0,0,0,0,0], files=[], index=0, folderStack=[], currentFolderId='', currentFolderName='', currentFolderItems=[], ctx, source, filters=[], analyser, inputAnalyser, master, delay, wet, convolver, compressor, bass, splitter, merger, sideWidth, enabled=true, fx={reverb:false,echo:false,bass:false,virtual:false,compressor:false};
 function buildBands(){bands.innerHTML='';names.forEach((n,i)=>{let d=document.createElement('div');d.className='band';d.innerHTML=`<strong>${n}</strong><small>${freqs[i]>=1000?(freqs[i]/1000)+' kHz':freqs[i]+' Hz'}</small><div class="dial" id="dial${i}"></div><input aria-label="${n}" type="range" min="-12" max="12" step=".5" value="0" id="eq${i}"><div class="db"><span id="val${i}">0.0</span> dB</div>`;bands.append(d);d.querySelector('input').addEventListener('input',e=>{vals[i]=+e.target.value;$('#val'+i).textContent=vals[i].toFixed(1);updateDial(i);applyEQ();$('#presetName').textContent='Personalizado'});});}
 function updateDial(i){$('#dial'+i).style.setProperty('--angle',(vals[i]/12*135)+'deg')}
-function setupAudio(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();source=ctx.createMediaElementSource($('#audio'));const highpass=ctx.createBiquadFilter();highpass.type='highpass';highpass.frequency.value=28;highpass.Q.value=0.707;filters=freqs.map((f,i)=>{let n=ctx.createBiquadFilter();n.type=i===0?'lowshelf':i===5?'highshelf':'peaking';n.frequency.value=f;n.Q.value= i===0||i===5?0.7:1;return n});
+function setupAudio(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();source=ctx.createMediaElementSource($('#audio'));inputAnalyser=ctx.createAnalyser();inputAnalyser.fftSize=2048;inputAnalyser.smoothingTimeConstant=.72;source.connect(inputAnalyser);const highpass=ctx.createBiquadFilter();highpass.type='highpass';highpass.frequency.value=28;highpass.Q.value=0.707;filters=freqs.map((f,i)=>{let n=ctx.createBiquadFilter();n.type=i===0?'lowshelf':i===5?'highshelf':'peaking';n.frequency.value=f;n.Q.value= i===0||i===5?0.7:1;return n});
 master=ctx.createGain();master.gain.value=(Number($('#volume').value)||80)/100;
 analyser=ctx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.78;
 bass=ctx.createBiquadFilter();bass.type='lowshelf';bass.frequency.value=90;bass.gain.value=0;
@@ -317,7 +317,7 @@ function initStudioLights(){
  $('#lightIntensity').oninput=e=>lightIntensity=(+e.target.value)/100;
 }
 function updateStudioLights(data){
- const active=!!(analyser && !audio.paused && data);
+ const active=!!(inputAnalyser && !audio.paused && data);
  const low=active?data.slice(1,9).reduce((a,b)=>a+b,0)/8/255:0;
  const mid=active?data.slice(9,45).reduce((a,b)=>a+b,0)/36/255:0;
  const high=active?data.slice(45,150).reduce((a,b)=>a+b,0)/105/255:0;
@@ -336,7 +336,7 @@ function updateStudioLights(data){
  });
 }
 
-function draw(){let w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}g.clearRect(0,0,c.width,c.height);let lightData=null;if(analyser && !audio.paused){lightData=new Uint8Array(analyser.frequencyBinCount);analyser.getByteFrequencyData(lightData)}updateStudioLights(lightData);g.strokeStyle='#6fb6ee';g.lineWidth=2*dpr;g.beginPath();if(analyser&& !audio.paused){let a=lightData||new Uint8Array(analyser.frequencyBinCount);for(let x=0;x<w;x++){let v=a[Math.floor(x/w*a.length)]/255;let y=h-(v* h*.9+2);x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}else{for(let x=0;x<w;x++){let y=h/2+Math.sin(x*.045+Date.now()*.001)*2;x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}g.stroke();requestAnimationFrame(draw)}draw();
+function draw(){let w=c.clientWidth,h=c.clientHeight,dpr=devicePixelRatio||1;if(c.width!==w*dpr||c.height!==h*dpr){c.width=w*dpr;c.height=h*dpr}g.clearRect(0,0,c.width,c.height);let lightData=null;if(inputAnalyser && !audio.paused){lightData=new Uint8Array(inputAnalyser.frequencyBinCount);inputAnalyser.getByteFrequencyData(lightData)}updateStudioLights(lightData);g.strokeStyle='#6fb6ee';g.lineWidth=2*dpr;g.beginPath();if(inputAnalyser&& !audio.paused){let a=lightData||new Uint8Array(inputAnalyser.frequencyBinCount);for(let x=0;x<w;x++){let v=a[Math.floor(x/w*a.length)]/255;let y=h-(v* h*.9+2);x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}else{for(let x=0;x<w;x++){let y=h/2+Math.sin(x*.045+Date.now()*.001)*2;x?g.lineTo(x*dpr,y*dpr):g.moveTo(x*dpr,y*dpr)}}g.stroke();requestAnimationFrame(draw)}draw();
 if('serviceWorker'in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
