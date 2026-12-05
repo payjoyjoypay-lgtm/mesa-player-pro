@@ -6,6 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.DocumentsContract
+import org.json.JSONArray
+import org.json.JSONObject
+import androidx.documentfile.provider.DocumentFile
 import android.os.Bundle
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -22,6 +26,25 @@ class MainActivity : ComponentActivity() {
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
     private var globalEqualizer: Equalizer? = null
     private var globalBassBoost: BassBoost? = null
+    private var musicTreeUri: Uri? = null
+
+    private val folderTreePicker =
+        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) {
+                try {
+                    val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    contentResolver.takePersistableUriPermission(uri, flags)
+                    musicTreeUri = uri
+                    getSharedPreferences("mesa_player", MODE_PRIVATE).edit()
+                        .putString("music_tree_uri", uri.toString()).apply()
+                    if (::webView.isInitialized) webView.evaluateJavascript(
+                        "window.musicFolderReady && window.musicFolderReady()", null
+                    )
+                } catch (e: Exception) {
+                    status("Não foi possível acessar essa pasta: ${e.message ?: "permissão negada"}")
+                }
+            }
+        }
 
     private val audioPicker =
         registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -55,6 +78,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        musicTreeUri = getSharedPreferences("mesa_player", MODE_PRIVATE)
+            .getString("music_tree_uri", null)?.let { Uri.parse(it) }
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
@@ -167,6 +192,61 @@ class MainActivity : ComponentActivity() {
                 true
             } catch (_: Exception) {
                 false
+            }
+        }
+
+        @android.webkit.JavascriptInterface fun chooseMusicFolder() {
+            runOnUiThread { folderTreePicker.launch(musicTreeUri) }
+        }
+
+        @android.webkit.JavascriptInterface fun hasMusicFolder(): Boolean = musicTreeUri != null
+
+        @android.webkit.JavascriptInterface fun musicRootName(): String {
+            val tree = musicTreeUri ?: return "Escolha uma pasta"
+            return try { DocumentFile.fromTreeUri(this@MainActivity, tree)?.name ?: "Minha música" }
+            catch (_: Exception) { "Minha música" }
+        }
+
+        @android.webkit.JavascriptInterface fun listMusicFolder(parentDocumentId: String): String {
+            val tree = musicTreeUri ?: return "[]"
+            return try {
+                val parentId = if (parentDocumentId.isBlank())
+                    DocumentsContract.getTreeDocumentId(tree) else parentDocumentId
+                val childrenUri = DocumentsContract.buildChildDocumentsUriUsingTree(tree, parentId)
+                val result = JSONArray()
+                val projection = arrayOf(
+                    DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+                    DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                    DocumentsContract.Document.COLUMN_MIME_TYPE,
+                    DocumentsContract.Document.COLUMN_SIZE
+                )
+                contentResolver.query(childrenUri, projection, null, null,
+                    "${DocumentsContract.Document.COLUMN_DISPLAY_NAME} COLLATE NOCASE ASC")?.use { cursor ->
+                    val idCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                    val nameCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                    val mimeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_MIME_TYPE)
+                    val sizeCol = cursor.getColumnIndexOrThrow(DocumentsContract.Document.COLUMN_SIZE)
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getString(idCol) ?: continue
+                        val name = cursor.getString(nameCol) ?: "Sem nome"
+                        val mime = cursor.getString(mimeCol) ?: ""
+                        val directory = mime == DocumentsContract.Document.MIME_TYPE_DIR
+                        val audio = mime.startsWith("audio/") || name.matches(Regex("(?i).+\\.(mp3|wav|m4a|aac|ogg|flac|opus|wma)$"))
+                        if (directory || audio) {
+                            val item = JSONObject()
+                                .put("id", id)
+                                .put("name", name)
+                                .put("directory", directory)
+                                .put("uri", DocumentsContract.buildDocumentUriUsingTree(tree, id).toString())
+                            if (!cursor.isNull(sizeCol)) item.put("size", cursor.getLong(sizeCol))
+                            result.put(item)
+                        }
+                    }
+                }
+                result.toString()
+            } catch (e: Exception) {
+                status("Erro ao abrir pasta: ${e.message ?: "acesso indisponível"}")
+                "[]"
             }
         }
 
