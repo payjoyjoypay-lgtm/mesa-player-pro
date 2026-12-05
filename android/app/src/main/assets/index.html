@@ -69,6 +69,9 @@ footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#829
 <p class="small">Cole o link ou ID de um vídeo. O YouTube toca no próprio aplicativo; os medidores mostram o áudio capturado quando o Android permitir.</p>
 <div class="row"><input id="videoId" placeholder="Link ou ID do YouTube" aria-label="Link ou ID do YouTube"><button class="primary" id="openYoutube">Abrir</button></div>
 <div class="ytframe"><iframe id="ytPlayer" title="YouTube player" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
+<div class="row"><b>EFEITOS NO ÁUDIO DO ANDROID</b><span class="small">EXPERIMENTAL</span></div>
+<button id="globalEffects" type="button">Aplicar efeitos também ao YouTube: OFF</button>
+<div id="globalEffectStatus" class="capture-status">Desativado. Ao ativar, o Android pode aplicar os efeitos a outros sons do aparelho também.</div>
 <div class="row"><b>CAPTURA DE ÁUDIO</b><span class="small">Som do dispositivo</span></div>
 <div class="row"><button class="primary" id="startCapture">Autorizar e medir</button><button id="stopCapture">Parar</button></div>
 <div id="captureStatus" class="capture-status">Aguardando autorização.</div>
@@ -91,7 +94,7 @@ footer{padding:0 16px 15px;display:flex;justify-content:space-between;color:#829
 </div>
 <script>
 const $=s=>document.querySelector(s), names=['Grave','Médio-grave','Médio','Voz','Voz-agudo','Agudo'], freqs=[60,170,350,1000,3500,10000];
-const bands=$('#bands'); let vals=[0,0,0,0,0,0], files=[], index=0, ctx, source, filters=[], analyser, master, delay, wet, dry, convolver, compressor, bass, stereo, enabled=true, fx={reverb:false,echo:false,bass:false,virtual:false,compressor:false};
+const bands=$('#bands'); let globalEffectsEnabled=false; let vals=[0,0,0,0,0,0], files=[], index=0, ctx, source, filters=[], analyser, master, delay, wet, dry, convolver, compressor, bass, stereo, enabled=true, fx={reverb:false,echo:false,bass:false,virtual:false,compressor:false};
 function buildBands(){bands.innerHTML='';names.forEach((n,i)=>{let d=document.createElement('div');d.className='band';d.innerHTML=`<strong>${n}</strong><small>${freqs[i]>=1000?(freqs[i]/1000)+' kHz':freqs[i]+' Hz'}</small><div class="dial" id="dial${i}"></div><input aria-label="${n}" type="range" min="-12" max="12" step=".5" value="0" id="eq${i}"><div class="db"><span id="val${i}">0.0</span> dB</div>`;bands.append(d);d.querySelector('input').addEventListener('input',e=>{vals[i]=+e.target.value;$('#val'+i).textContent=vals[i].toFixed(1);updateDial(i);applyEQ();$('#presetName').textContent='Personalizado'});});}
 function updateDial(i){$('#dial'+i).style.setProperty('--angle',(vals[i]/12*135)+'deg')}
 function setupAudio(){if(ctx)return;ctx=new (window.AudioContext||window.webkitAudioContext)();source=ctx.createMediaElementSource($('#audio'));filters=freqs.map((f,i)=>{let n=ctx.createBiquadFilter();n.type=i===0?'lowshelf':i===5?'highshelf':'peaking';n.frequency.value=f;n.Q.value= i===0||i===5?0.7:1;return n});
@@ -102,15 +105,15 @@ delay=ctx.createDelay(1);delay.delayTime.value=.28;let fb=ctx.createGain();fb.ga
 stereo=ctx.createStereoPanner();stereo.pan.value=0;
 let chain=[...filters,bass,compressor,stereo,analyser,master,ctx.destination];source.connect(filters[0]);filters.forEach((f,i)=>{if(i<filters.length-1)f.connect(filters[i+1])});filters.at(-1).connect(bass);bass.connect(compressor);compressor.connect(stereo);compressor.connect(delay);wet.connect(stereo);compressor.connect(convolver);convolver.connect(reverbWet);reverbWet.connect(stereo);stereo.connect(analyser);analyser.connect(master);master.connect(ctx.destination);
 $('#audio').addEventListener('play',()=>ctx.resume());}
-function applyEQ(){if(!ctx)return;filters.forEach((f,i)=>f.gain.setTargetAtTime(enabled?vals[i]:0,ctx.currentTime,.02))}
-function applyFX(){if(!ctx)return;bass.gain.setTargetAtTime(enabled&&fx.bass?7:0,ctx.currentTime,.04);wet.gain.setTargetAtTime(enabled&&fx.echo?0.3:0,ctx.currentTime,.04);reverbWet.gain.setTargetAtTime(enabled&&fx.reverb?0.24:0,ctx.currentTime,.04);compressor.ratio.setTargetAtTime(enabled&&fx.compressor?5:1,ctx.currentTime,.04);compressor.threshold.setTargetAtTime(enabled&&fx.compressor?-24:0,ctx.currentTime,.04);stereo.pan.setTargetAtTime(enabled&&fx.virtual?0.25:0,ctx.currentTime,.04);$('#state').textContent=enabled?'PROCESSANDO':'BYPASS'}
+function applyEQ(){if(ctx)filters.forEach((f,i)=>f.gain.setTargetAtTime(enabled?vals[i]:0,ctx.currentTime,.02));if(globalEffectsEnabled&&window.MesaNative){freqs.forEach((f,i)=>window.MesaNative.setGlobalEqBand(f,enabled?vals[i]:0))}}
+function applyFX(){if(ctx){bass.gain.setTargetAtTime(enabled&&fx.bass?7:0,ctx.currentTime,.04);wet.gain.setTargetAtTime(enabled&&fx.echo?0.3:0,ctx.currentTime,.04);reverbWet.gain.setTargetAtTime(enabled&&fx.reverb?0.24:0,ctx.currentTime,.04);compressor.ratio.setTargetAtTime(enabled&&fx.compressor?5:1,ctx.currentTime,.04);compressor.threshold.setTargetAtTime(enabled&&fx.compressor?-24:0,ctx.currentTime,.04);stereo.pan.setTargetAtTime(enabled&&fx.virtual?0.25:0,ctx.currentTime,.04);$('#state').textContent=enabled?'PROCESSANDO':'BYPASS'}if(globalEffectsEnabled&&window.MesaNative)window.MesaNative.setGlobalBassBoost(!!(enabled&&fx.bass))}
 function toggleFx(k){fx[k]=!fx[k];$(`[data-fx="${k}"]`).textContent=({reverb:'Reverb',echo:'Eco',bass:'Bass Boost',virtual:'Virtualizador',compressor:'Compressor'}[k])+': '+(fx[k]?'ON':'OFF');applyFX()}
 document.querySelectorAll('[data-fx]').forEach(b=>b.onclick=()=>toggleFx(b.dataset.fx));
 $('#fxreset').onclick=()=>{Object.keys(fx).forEach(k=>fx[k]=false);document.querySelectorAll('[data-fx]').forEach(b=>b.textContent=({reverb:'Reverb',echo:'Eco',bass:'Bass Boost',virtual:'Virtualizador',compressor:'Compressor'}[b.dataset.fx])+': OFF');applyFX()};
 function preset(a,n){vals=a.slice();vals.forEach((v,i)=>{$('#eq'+i).value=v;$('#val'+i).textContent=v.toFixed(1);updateDial(i)});$('#presetName').textContent=n;applyEQ()}
 $('#reset').onclick=()=>preset([0,0,0,0,0,0],'Neutro');$('#grave').onclick=()=>preset([7,5,2,0,0,0],'Grave +');$('#voz').onclick=()=>preset([-2,0,2,5,3,0],'Voz');$('#brilho').onclick=()=>preset([-1,0,0,1,4,6],'Brilho');
 $('#volume').oninput=e=>{let v=+e.target.value;$('#volumeVal').textContent=v+'%';if(ctx)master.gain.setTargetAtTime(v/100,ctx.currentTime,.03)};
-$('#bypass').onclick=()=>{enabled=!enabled;$('#bypass').classList.toggle('active',enabled);$('#bypass').textContent=enabled?'⏻':'⏼';applyEQ();applyFX()};
+$('#bypass').onclick=()=>{enabled=!enabled;$('#bypass').classList.toggle('active',enabled);$('#bypass').textContent=enabled?'⏻':'⏼';applyEQ();applyFX();if(globalEffectsEnabled&&window.MesaNative)window.MesaNative.setGlobalEffectsEnabled(enabled)};
 const audio=$('#audio');function fmt(t){if(!isFinite(t))return'0:00';return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
 function updateMediaSession(){
  if(!('mediaSession' in navigator)||!files.length)return;
@@ -137,6 +140,7 @@ $('#tabMixer').onclick=()=>{$('#mixerPage').classList.add('active');$('#musicPag
 function extractYoutubeId(value){const v=(value||'').trim();if(/^[\\w-]{11}$/.test(v))return v;try{const u=new URL(v);if(u.hostname.includes('youtu.be'))return u.pathname.slice(1,12);const id=u.searchParams.get('v');if(id)return id;const p=u.pathname.split('/');const i=p.findIndex(x=>x==='embed'||x==='shorts');return i>=0?p[i+1]:''}catch(e){return ''}}
 function openYoutube(){const id=extractYoutubeId($('#videoId').value);if(!id){$('#captureStatus').textContent='Link ou ID inválido.';return}$('#ytPlayer').src='https://www.youtube.com/embed/'+id+'?playsinline=1&rel=0'}
 $('#openYoutube').onclick=openYoutube;
+$('#globalEffects').onclick=()=>{if(!window.MesaNative){$('#globalEffectStatus').textContent='Ponte nativa indisponível.';return}const next=!globalEffectsEnabled;const ok=window.MesaNative.setGlobalEffectsEnabled(next&&enabled);if(ok){globalEffectsEnabled=next;$('#globalEffects').textContent='Aplicar efeitos também ao YouTube: '+(next?'ON':'OFF');$('#globalEffects').classList.toggle('active',next);$('#globalEffectStatus').textContent=next?'Modo experimental ligado. O Android pode aplicar o EQ e o grave a outros sons do aparelho.':'Efeitos globais desligados.';if(next){freqs.forEach((f,i)=>window.MesaNative.setGlobalEqBand(f,enabled?vals[i]:0));window.MesaNative.setGlobalBassBoost(!!(enabled&&fx.bass))}}else{$('#globalEffectStatus').textContent='Este aparelho não disponibilizou o processamento global de áudio.'}};
 $('#startCapture').onclick=()=>{if(window.MesaNative)window.MesaNative.requestCapture();else setCaptureStatus('Ponte Android indisponível.')};
 $('#stopCapture').onclick=()=>{if(window.MesaNative)window.MesaNative.stopCapture()};
 window.setCaptureStatus=function(s){const el=$('#captureStatus');if(el)el.textContent=s};
