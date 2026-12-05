@@ -201,10 +201,11 @@ function updateMediaSession(){
 }
 function setupMediaActions(){
  if(!('mediaSession' in navigator))return;
- const actions={play:()=>{setupAudio();audio.play().catch(()=>{})},pause:()=>audio.pause(),previoustrack:()=>load(index-1),nexttrack:()=>load(index+1),seekbackward:()=>{audio.currentTime=Math.max(0,audio.currentTime-10)},seekforward:()=>{audio.currentTime=Math.min(audio.duration||Infinity,audio.currentTime+10)},seekto:d=>{if(Number.isFinite(d.seekTime))audio.currentTime=d.seekTime}};
+ const actions={play:()=>startLocalPlayback(),pause:()=>audio.pause(),previoustrack:()=>load(index-1),nexttrack:()=>load(index+1),seekbackward:()=>{audio.currentTime=Math.max(0,audio.currentTime-10)},seekforward:()=>{audio.currentTime=Math.min(audio.duration||Infinity,audio.currentTime+10)},seekto:d=>{if(Number.isFinite(d.seekTime))audio.currentTime=d.seekTime}};
  for(const [name,handler] of Object.entries(actions)){try{navigator.mediaSession.setActionHandler(name,handler)}catch(e){}}
 }
-function load(i){if(!files.length)return;index=(i+files.length)%files.length;audio.src=files[index].uri||URL.createObjectURL(files[index]);$('#trackTitle').textContent=files[index].name.replace(/\.[^.]+$/,'');$('#trackArtist').textContent='Arquivo local • faixa '+(index+1)+' de '+files.length;audio.load();setupAudio();updateMediaSession();audio.play().then(()=>$('#play').textContent='Ⅱ').catch(()=>$('#play').textContent='▶');renderList()}
+function startLocalPlayback(){setupAudio();const ready=ctx.state==='running'?Promise.resolve():ctx.resume();ready.then(()=>audio.play()).then(()=>{$('#play').textContent='Ⅱ';updateMediaSession()}).catch(e=>{$('#play').textContent='▶';$('#captureStatus').textContent='Não foi possível iniciar o áudio: '+(e&&e.message?e.message:'verifique a saída de áudio do aparelho')})}
+function load(i){if(!files.length)return;index=(i+files.length)%files.length;audio.src=files[index].uri||URL.createObjectURL(files[index]);$('#trackTitle').textContent=files[index].name.replace(/\.[^.]+$/,'');$('#trackArtist').textContent='Arquivo local • faixa '+(index+1)+' de '+files.length;audio.load();setupAudio();updateMediaSession();startLocalPlayback();renderList()}
 function renderList(){const list=$('#playlist');list.innerHTML='';$('#songCount').textContent=files.length+' faixa'+(files.length===1?'':'s');if(!files.length){list.textContent='Adicione músicas para montar sua lista.';return}files.forEach((f,i)=>{const b=document.createElement('button');b.type='button';b.className=i===index?'active':'';const icon=document.createElement('span');icon.textContent=i===index?'▶':'♫';const name=document.createElement('span');name.textContent=f.name;const num=document.createElement('small');num.textContent=String(i+1);b.append(icon,name,num);b.onclick=()=>load(i);list.append(b)})}
 function addFiles(fileList){const audioFiles=Array.from(fileList||[]).filter(f=>f.type.startsWith('audio/')||/\.(mp3|wav|m4a|aac|ogg|flac|opus|wma)$/i.test(f.name));if(!audioFiles.length)return;const inicio=files.length;files.push(...audioFiles);if(inicio===0)load(0);else renderList()}
 $('#files').onchange=e=>{addFiles(e.target.files);e.target.value=''};
@@ -269,7 +270,7 @@ $('#chooseRoot').onclick=()=>{if(window.MesaNative&&MesaNative.scanMusicLibrary)
 $('#folderBack').onclick=goBackFolder;
 $('#playFolder').onclick=playCurrentFolder;
 if(window.MesaNative&&MesaNative.scanMusicLibrary)MesaNative.scanMusicLibrary();
-$('#play').onclick=()=>{if(!files.length){$('#folderList').scrollIntoView({behavior:'smooth',block:'center'});return}setupAudio();if(audio.paused)audio.play();else audio.pause()};
+$('#play').onclick=()=>{if(!files.length){$('#folderList').scrollIntoView({behavior:'smooth',block:'center'});return}if(audio.paused)startLocalPlayback();else audio.pause()};
 audio.onplay=()=>{if(ctx)ctx.resume().catch(()=>{});$('#play').textContent='Ⅱ';updateMediaSession()};audio.onpause=()=>{$('#play').textContent='▶';updateMediaSession()};audio.onended=()=>load(index+1);
 $('#prev').onclick=()=>load(index-1);$('#next').onclick=()=>load(index+1);
 audio.ontimeupdate=()=>{$('#current').textContent=fmt(audio.currentTime);$('#duration').textContent=fmt(audio.duration);if(isFinite(audio.duration))$('#seek').value=audio.currentTime/audio.duration*1000};
