@@ -7,6 +7,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.DocumentsContract
+import android.provider.MediaStore
+import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
 import androidx.documentfile.provider.DocumentFile
@@ -44,6 +46,13 @@ class MainActivity : ComponentActivity() {
                     status("Não foi possível acessar essa pasta: ${e.message ?: "permissão negada"}")
                 }
             }
+        }
+
+
+    private val musicPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) loadMusicLibrary()
+            else status("Permissão para acessar músicas negada.")
         }
 
     private val audioPicker =
@@ -195,7 +204,7 @@ class MainActivity : ComponentActivity() {
             }
         }
 
-        @android.webkit.JavascriptInterface fun chooseMusicFolder() {
+        @android.webkit.JavascriptInterface fun scanMusicLibrary() {\n            runOnUiThread { requestMusicPermissionAndScan() }\n        }\n\n        @android.webkit.JavascriptInterface fun chooseMusicFolder() {
             runOnUiThread { folderTreePicker.launch(musicTreeUri) }
         }
 
@@ -298,6 +307,64 @@ class MainActivity : ComponentActivity() {
                 status("Captura parada.")
             }
         }
+    }
+
+
+    private fun requestMusicPermissionAndScan() {
+        val permission = if (Build.VERSION.SDK_INT >= 33)
+            Manifest.permission.READ_MEDIA_AUDIO else Manifest.permission.READ_EXTERNAL_STORAGE
+        if (ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED) {
+            loadMusicLibrary()
+        } else {
+            musicPermissionLauncher.launch(permission)
+        }
+    }
+
+    private fun loadMusicLibrary() {
+        Thread {
+            val result = JSONArray()
+            try {
+                val collection = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+                val projection = arrayOf(
+                    MediaStore.Audio.Media._ID,
+                    MediaStore.Audio.Media.DISPLAY_NAME,
+                    MediaStore.Audio.Media.RELATIVE_PATH,
+                    MediaStore.Audio.Media.MIME_TYPE
+                )
+                val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
+                contentResolver.query(collection, projection, selection, null,
+                    "${MediaStore.Audio.Media.RELATIVE_PATH} ASC, ${MediaStore.Audio.Media.DISPLAY_NAME} COLLATE NOCASE ASC"
+                )?.use { cursor ->
+                    val idCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                    val nameCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DISPLAY_NAME)
+                    val pathCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.RELATIVE_PATH)
+                    val mimeCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.MIME_TYPE)
+                    while (cursor.moveToNext()) {
+                        val id = cursor.getLong(idCol)
+                        val name = cursor.getString(nameCol) ?: continue
+                        val path = (cursor.getString(pathCol) ?: "Music/").trim('/')
+                        val uri = Uri.withAppendedPath(collection, id.toString())
+                        result.put(JSONObject()
+                            .put("id", id.toString())
+                            .put("name", name)
+                            .put("path", path)
+                            .put("directory", false)
+                            .put("uri", uri.toString())
+                            .put("mime", cursor.getString(mimeCol) ?: "audio/*"))
+                    }
+                }
+            } catch (e: Exception) {
+                runOnUiThread { status("Erro ao localizar músicas: ${e.message ?: "acesso indisponível"}") }
+            }
+            val json = result.toString()
+            runOnUiThread {
+                if (::webView.isInitialized) {
+                    val safe = org.json.JSONObject.quote(json)
+                    webView.evaluateJavascript("window.musicLibraryReady && window.musicLibraryReady($safe)", null)
+                    status(if (result.length() > 0) "${result.length()} músicas encontradas." else "Nenhuma música encontrada no armazenamento.")
+                }
+            }
+        }.start()
     }
 
     private fun requestProjection() {
